@@ -105,11 +105,17 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-px text-sm font-semibold overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Dashboard sections"
+          className="flex items-center gap-2 border-b border-slate-200 pb-px text-sm font-semibold overflow-x-auto"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'listings'}
             onClick={() => setActiveTab('listings')}
-            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'listings'
                 ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
                 : 'text-slate-500 hover:text-slate-800'
@@ -124,8 +130,10 @@ export const DashboardPage: React.FC = () => {
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'demands'}
             onClick={() => setActiveTab('demands')}
-            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'demands'
                 ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
                 : 'text-slate-500 hover:text-slate-800'
@@ -140,8 +148,10 @@ export const DashboardPage: React.FC = () => {
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'stats'}
             onClick={() => setActiveTab('stats')}
-            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'stats'
                 ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
                 : 'text-slate-500 hover:text-slate-800'
@@ -153,8 +163,10 @@ export const DashboardPage: React.FC = () => {
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'profile'}
             onClick={() => setActiveTab('profile')}
-            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'profile'
                 ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
                 : 'text-slate-500 hover:text-slate-800'

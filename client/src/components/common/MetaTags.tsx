@@ -9,9 +9,9 @@ interface MetaTagsProps {
   type?: 'website' | 'article' | 'book';
 }
 
-const DEFAULT_TITLE = 'CampusBookExchange — Student Peer-to-Peer Book Marketplace';
+const DEFAULT_TITLE = 'CampusBookExchange — Beyond books. Beyond semesters.';
 const DEFAULT_DESCRIPTION =
-  'Buy, sell, and rent textbooks directly on campus. Connect with verified students from your college.';
+  'Beyond books. Beyond semesters. Campus-verified textbook exchange and student academic ecosystem for verified university students.';
 const DEFAULT_IMAGE = '/icons/icon-512x512.png';
 
 export const MetaTags: React.FC<MetaTagsProps> = ({

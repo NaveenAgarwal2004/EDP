@@ -8,6 +8,8 @@ import { SearchBar } from '@/features/search/components/SearchBar';
 import { FilterPanel } from '@/features/search/components/FilterPanel';
 import { useSearch } from '@/features/search/hooks/useSearch';
 import { Button } from '@/components/ui';
+import { MetaTags } from '@/components/common/MetaTags';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Pagination } from '@/components/common/Pagination';
 import { PlusCircle, BookX, RotateCcw } from 'lucide-react';
 
@@ -23,7 +25,7 @@ export const ListingsPage: React.FC = () => {
     resetAllFilters,
   } = useSearch();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: [
       'listings-search',
       page,
@@ -52,6 +54,10 @@ export const ListingsPage: React.FC = () => {
 
   return (
     <PageWrapper>
+      <MetaTags
+        title="Campus Textbooks Marketplace"
+        description="Browse, buy, or rent course textbooks directly from verified students on your campus."
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Header + Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -108,8 +114,15 @@ export const ListingsPage: React.FC = () => {
           </div>
         )}
 
-        {/* Listings Grid or Empty State */}
-        {!isLoading && listings.length === 0 ? (
+        {/* Listings Grid, Error, or Empty State */}
+        {isError ? (
+          <ErrorMessage
+            title="Could not load textbooks"
+            message="Please check your connection and try fetching campus listings again."
+            onRetry={() => refetch()}
+            className="my-8"
+          />
+        ) : !isLoading && listings.length === 0 ? (
           <div className="text-center py-16 px-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-4 max-w-lg mx-auto my-8">
             <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner">
               <BookX className="w-7 h-7" />

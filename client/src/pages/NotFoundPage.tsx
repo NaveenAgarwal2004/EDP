@@ -1,12 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PageWrapper } from '@/components/layout/PageWrapper';
+import { MetaTags } from '@/components/common/MetaTags';
 import { BookX, ArrowLeft, Search, Bookmark, Home } from 'lucide-react';
 import { Button } from '@/components/ui';
 
 export const NotFoundPage: React.FC = () => {
   return (
     <PageWrapper>
+      <MetaTags title="Page Not Found" />
       <div className="max-w-xl mx-auto my-16 sm:my-24 px-4 text-center space-y-6">
         <div className="relative inline-flex items-center justify-center">
           <div className="w-20 h-20 rounded-3xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shadow-xs">

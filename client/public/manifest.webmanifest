@@ -1,8 +1,10 @@
 {
   "name": "CampusBookExchange",
   "short_name": "CampusBooks",
-  "description": "Peer-to-peer textbook marketplace for college students",
+  "description": "Beyond books. Beyond semesters. Campus-verified student textbook exchange and academic ecosystem.",
   "start_url": "/",
+  "scope": "/",
+  "lang": "en-IN",
   "display": "standalone",
   "background_color": "#F8FAFC",
   "theme_color": "#4F46E5",

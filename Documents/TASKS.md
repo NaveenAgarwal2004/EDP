@@ -33,9 +33,9 @@
 ---
 
 ## Phase 2 — UI/UX & Branding
-- [ ] **V2-201** — Update `Navbar`, `Footer`, `HomePage`, `MetaTags`, and PWA manifest with *"Beyond books. Beyond semesters."* branding while retaining `#4F46E5`, `#F8FAFC`, `Inter`
-- [ ] **V2-202** — Expose Marketplace, Demand Board, Mentorship, Resources, Campus Guide, and Campus Plus in navigation/homepage with clear *Coming Soon* states for unshipped modules
-- [ ] **V2-203** — Verify loading/error/empty states, responsive breakpoints (`375px`/`768px`/`1440px`), and keyboard accessibility
+- [x] **V2-201** — Update `Navbar`, `Footer`, `HomePage`, `MetaTags`, and PWA manifest with *"Beyond books. Beyond semesters."* branding while retaining `#4F46E5`, `#F8FAFC`, `Inter`
+- [x] **V2-202** — Expose Marketplace, Demand Board, Mentorship, Resources, Campus Guide, and Campus Plus in navigation/homepage with clear *Coming Soon* states for unshipped modules
+- [x] **V2-203** — Verify loading/error/empty states, responsive breakpoints (`375px`/`768px`/`1440px`), and keyboard accessibility
 
 ---
 

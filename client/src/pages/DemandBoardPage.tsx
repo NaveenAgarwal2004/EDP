@@ -7,6 +7,7 @@ import { DemandForm } from '@/features/demands/components/DemandForm';
 import { Button, Modal } from '@/components/ui';
 import { Pagination } from '@/components/common/Pagination';
 import { MetaTags } from '@/components/common/MetaTags';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { PlusCircle, Search, Clock, ShieldAlert, Sparkles } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -33,7 +34,7 @@ export const DemandBoardPage: React.FC = () => {
 
   const activeCourseCode = courseSearch.trim() || selectedBranch || undefined;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['demands', currentPage, activeCourseCode],
     queryFn: () =>
       demandApi.getDemands({
@@ -101,7 +102,8 @@ export const DemandBoardPage: React.FC = () => {
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
+                type="search"
+                aria-label="Search requests by course code"
                 value={courseSearch}
                 onChange={(e) => {
                   setCourseSearch(e.target.value);
@@ -139,8 +141,22 @@ export const DemandBoardPage: React.FC = () => {
           </div>
         </div>
 
+        {(fulfillMutation.isError || deleteMutation.isError) && (
+          <ErrorMessage
+            compact
+            message="Could not update the book request. Please try again."
+          />
+        )}
+
         {/* Requests Feed Grid */}
-        {isLoading ? (
+        {isError ? (
+          <ErrorMessage
+            title="Could not load Demand Board"
+            message="Unable to fetch open book requests right now."
+            onRetry={() => refetch()}
+            className="my-6"
+          />
+        ) : isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {[1, 2, 3, 4, 5, 6].map((idx) => (
               <div

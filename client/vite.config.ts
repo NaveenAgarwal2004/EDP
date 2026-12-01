@@ -13,10 +13,12 @@ export default defineConfig({
       manifest: {
         name: 'CampusBookExchange',
         short_name: 'CampusBooks',
-        description: 'Campus Book Exchange Platform for College Students',
+        description: 'Beyond books. Beyond semesters. Campus-verified textbook exchange and student academic ecosystem.',
         theme_color: '#4F46E5',
         background_color: '#F8FAFC',
         display: 'standalone',
+        start_url: '/',
+        scope: '/',
         icons: [
           {
             src: 'icons/icon-192x192.png',

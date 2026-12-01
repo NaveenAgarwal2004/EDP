@@ -14,6 +14,7 @@ import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { AdminPage } from '@/pages/AdminPage';
+import { ModuleComingSoonPage } from '@/pages/ModuleComingSoonPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProtectedRoute, VerifiedRoute, AdminRoute } from '@/components/common/ProtectedRoute';
 
@@ -41,6 +42,10 @@ export const Router: React.FC = () => {
         <Route path="/listings" element={<ListingsPage />} />
         <Route path="/listings/:id" element={<ListingDetailPage />} />
         <Route path="/demands" element={<DemandBoardPage />} />
+        <Route path="/mentors" element={<ModuleComingSoonPage moduleId="mentorship" />} />
+        <Route path="/resources" element={<ModuleComingSoonPage moduleId="resources" />} />
+        <Route path="/campus-guide" element={<ModuleComingSoonPage moduleId="campus-guide" />} />
+        <Route path="/campus-plus" element={<ModuleComingSoonPage moduleId="campus-plus" />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/verify-otp" element={<OtpVerifyPage />} />

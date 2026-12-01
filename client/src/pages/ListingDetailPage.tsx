@@ -13,6 +13,7 @@ import { ListingStatusBadge } from '@/features/listings/components/ListingStatus
 import { ContactSellerModal } from '@/features/listings/components/ContactSellerModal';
 import { ReportListingModal } from '@/features/admin/components/ReportListingModal';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { ShareButton } from '@/components/common/ShareButton';
 import {
   BookOpen,
@@ -21,7 +22,6 @@ import {
   Eye,
   IndianRupee,
   MessageCircle,
-  AlertCircle,
   CheckCircle2,
   Trash2,
   RotateCcw,
@@ -38,7 +38,7 @@ export const ListingDetailPage: React.FC = () => {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['listing', id],
     queryFn: () => listingsApi.getListingById(id as string),
     enabled: !!id,
@@ -80,15 +80,18 @@ export const ListingDetailPage: React.FC = () => {
   if (error || !listing) {
     return (
       <PageWrapper>
-        <div className="max-w-md mx-auto my-20 p-8 bg-white border border-slate-200 rounded-2xl text-center space-y-4 shadow-sm">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
-          <h2 className="text-xl font-bold text-slate-900">Book Not Found</h2>
-          <p className="text-xs text-slate-500">
-            This textbook listing might have been sold or removed by the student owner.
-          </p>
-          <Link to="/listings">
-            <Button variant="primary">Browse Other Books</Button>
-          </Link>
+        <MetaTags title="Book Listing Unavailable" />
+        <div className="max-w-md mx-auto my-20 p-6 space-y-4">
+          <ErrorMessage
+            title="Book Listing Unavailable"
+            message="This textbook listing may have been sold, removed by the student owner, or temporarily failed to load."
+            onRetry={() => refetch()}
+          />
+          <div className="text-center">
+            <Link to="/listings">
+              <Button variant="primary">Browse Other Books</Button>
+            </Link>
+          </div>
         </div>
       </PageWrapper>
     );
@@ -118,7 +121,7 @@ export const ListingDetailPage: React.FC = () => {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Breadcrumb Navigation */}
-        <nav className="flex items-center gap-2 text-xs text-slate-400 mb-6">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500 mb-6">
           <Link to="/" className="hover:text-indigo-600 transition-colors">Home</Link>
           <span>/</span>
           <Link to="/listings" className="hover:text-indigo-600 transition-colors">Listings</Link>
