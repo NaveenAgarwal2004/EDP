@@ -63,8 +63,10 @@ export const LoginForm: React.FC = () => {
       )}
 
       <Input
+        id="login-email"
         label="Campus Email Address"
         type="email"
+        autoComplete="email"
         placeholder="e.g. name@jecrcu.edu.in"
         leftIcon={<Mail className="w-4 h-4" />}
         error={errors.email?.message}
@@ -73,8 +75,10 @@ export const LoginForm: React.FC = () => {
 
       <div className="space-y-1">
         <Input
+          id="login-password"
           label="Password"
           type="password"
+          autoComplete="current-password"
           placeholder="Enter your password"
           leftIcon={<Lock className="w-4 h-4" />}
           error={errors.password?.message}

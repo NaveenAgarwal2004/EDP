@@ -1,11 +1,13 @@
 import React from 'react';
 import { PageWrapper } from '@/components/layout/PageWrapper';
+import { MetaTags } from '@/components/common/MetaTags';
 import { LoginForm } from '@/features/auth/components/LoginForm';
 import { BookOpen, ShieldCheck } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   return (
     <PageWrapper>
+      <MetaTags title="Sign In" description="Sign in to your verified campus book exchange account." />
       <div className="max-w-md mx-auto my-12 sm:my-20 px-4">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
           <div className="text-center space-y-2">

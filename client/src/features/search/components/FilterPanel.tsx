@@ -122,10 +122,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       >
         {/* Type */}
         <div>
-          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+          <label htmlFor="filter-type" className="block text-[11px] font-semibold text-slate-500 mb-1">
             Listing Type
           </label>
           <Select
+            id="filter-type"
+            placeholder=""
             value={filters.type}
             onChange={(e) => onFilterChange('type', e.target.value)}
             options={TYPE_OPTIONS}
@@ -135,10 +137,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
         {/* Condition */}
         <div>
-          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+          <label htmlFor="filter-condition" className="block text-[11px] font-semibold text-slate-500 mb-1">
             Book Condition
           </label>
           <Select
+            id="filter-condition"
+            placeholder=""
             value={filters.condition}
             onChange={(e) => onFilterChange('condition', e.target.value)}
             options={CONDITION_OPTIONS}
@@ -148,10 +152,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
         {/* Semester */}
         <div>
-          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+          <label htmlFor="filter-semester" className="block text-[11px] font-semibold text-slate-500 mb-1">
             Semester
           </label>
           <Select
+            id="filter-semester"
+            placeholder=""
             value={filters.semester}
             onChange={(e) => onFilterChange('semester', e.target.value)}
             options={SEMESTER_OPTIONS}
@@ -161,10 +167,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
         {/* Sort */}
         <div>
-          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+          <label htmlFor="filter-sort" className="block text-[11px] font-semibold text-slate-500 mb-1">
             Sort Order
           </label>
           <Select
+            id="filter-sort"
+            placeholder=""
             value={filters.sort}
             onChange={(e) => onFilterChange('sort', e.target.value)}
             options={SORT_OPTIONS}

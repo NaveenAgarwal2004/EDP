@@ -79,7 +79,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       </div>
 
       <input
+        id="campus-search-input"
+        name="q"
         type="text"
+        aria-label={placeholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={handleKeyDown}

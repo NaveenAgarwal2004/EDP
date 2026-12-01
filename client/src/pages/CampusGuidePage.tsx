@@ -81,6 +81,8 @@ export const CampusGuidePage: React.FC = () => {
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="campus-guide-search"
+                name="campusGuideSearch"
                 type="search"
                 aria-label="Search campus guides"
                 value={searchTerm}
@@ -108,7 +110,7 @@ export const CampusGuidePage: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1">
             <button
               type="button"
               onClick={() => {
@@ -131,13 +133,15 @@ export const CampusGuidePage: React.FC = () => {
                   setCategory(cat);
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap capitalize ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${
                   category === cat
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {cat}
+                {cat === 'faqs'
+                  ? 'FAQs'
+                  : cat.replace(/\b\w/g, (c) => c.toUpperCase())}
               </button>
             ))}
           </div>

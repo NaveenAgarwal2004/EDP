@@ -53,7 +53,9 @@ export const SignupForm: React.FC = () => {
       )}
 
       <Input
+        id="signup-name"
         label="Full Name"
+        autoComplete="name"
         placeholder="e.g. Rahul Sharma"
         leftIcon={<UserIcon className="w-4 h-4" />}
         error={errors.name?.message}
@@ -61,8 +63,10 @@ export const SignupForm: React.FC = () => {
       />
 
       <Input
+        id="signup-email"
         label="Campus Email Address"
         type="email"
+        autoComplete="email"
         placeholder="e.g. rahul.sharma@jecrcu.edu.in"
         helperText="Requires your @jecrcu.edu.in email. Verification confirms inbox access."
         leftIcon={<Mail className="w-4 h-4" />}
@@ -71,8 +75,10 @@ export const SignupForm: React.FC = () => {
       />
 
       <Input
+        id="signup-password"
         label="Password"
         type="password"
+        autoComplete="new-password"
         placeholder="At least 8 characters (1 letter, 1 number)"
         leftIcon={<Lock className="w-4 h-4" />}
         error={errors.password?.message}
@@ -81,8 +87,10 @@ export const SignupForm: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input
+          id="signup-phone"
           label="WhatsApp Phone (Optional)"
           type="tel"
+          autoComplete="tel"
           placeholder="9876543210"
           helperText="For buyers to contact you directly"
           leftIcon={<Phone className="w-4 h-4" />}
@@ -91,7 +99,9 @@ export const SignupForm: React.FC = () => {
         />
 
         <Input
+          id="signup-section"
           label="Branch / Section (Optional)"
+          autoComplete="organization-title"
           placeholder="e.g. MCA-E1"
           leftIcon={<GraduationCap className="w-4 h-4" />}
           error={errors.section?.message}

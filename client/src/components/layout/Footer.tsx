@@ -5,8 +5,12 @@ import { ECOSYSTEM_MODULES } from '@/utils/ecosystemModules';
 
 export const Footer: React.FC = () => {
   const [currentYear] = React.useState(() => new Date().getFullYear());
-  const activeModules = ECOSYSTEM_MODULES.filter((m) => m.status === 'active');
-  const comingSoonModules = ECOSYSTEM_MODULES.filter((m) => m.status === 'coming_soon');
+  const coreModules = ECOSYSTEM_MODULES.filter((m) =>
+    m.id === 'listings' || m.id === 'demands'
+  );
+  const v2Modules = ECOSYSTEM_MODULES.filter(
+    (m) => m.id !== 'listings' && m.id !== 'demands'
+  );
 
   return (
     <footer className="bg-white border-t border-slate-200 mt-auto">
@@ -35,13 +39,13 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Live Marketplace Links */}
+          {/* Core Marketplace Links */}
           <div className="md:col-span-2">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-              Live Now
+              Marketplace
             </h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              {activeModules.map((mod) => (
+              {coreModules.map((mod) => (
                 <li key={mod.id}>
                   <Link to={mod.path} className="hover:text-indigo-600 transition-colors">
                     {mod.label}
@@ -61,22 +65,24 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* V2 Roadmap Modules */}
+          {/* V2 Ecosystem Modules */}
           <div className="md:col-span-3">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
               V2 Ecosystem
             </h4>
             <ul className="space-y-2 text-sm text-slate-600">
-              {comingSoonModules.map((mod) => (
+              {v2Modules.map((mod) => (
                 <li key={mod.id}>
                   <Link
                     to={mod.path}
                     className="inline-flex items-center gap-2 hover:text-indigo-600 transition-colors"
                   >
                     <span>{mod.label}</span>
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                      Soon
-                    </span>
+                    {mod.status === 'coming_soon' && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        Soon
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}

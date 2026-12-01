@@ -240,8 +240,8 @@ export const HomePage: React.FC = () => {
               Explore the Campus Ecosystem
             </h2>
             <p className="text-slate-500 mt-2 text-sm sm:text-base">
-              Marketplace and Demand Board are live today. Upcoming V2 modules are clearly labelled
-              as Coming Soon until their verified backend workflows ship.
+              All six campus modules are live in V2 — from peer textbook exchange and Demand Board
+              to mentorship, study resources, Campus Guide, and Campus Plus Pilot.
             </p>
           </div>
 
