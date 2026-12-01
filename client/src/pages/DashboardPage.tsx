@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { MetaTags } from '@/components/common/MetaTags';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
@@ -34,6 +34,12 @@ import {
 } from '@/features/resources';
 import { useSavedGuides, GuideCard } from '@/features/campus-guide';
 import { useMyMembership } from '@/features/subscriptions';
+import {
+  useNotifications,
+  useMarkNotificationRead,
+  useMarkAllNotificationsRead,
+  NotificationsPanel,
+} from '@/features/notifications';
 import { useFulfillDemand, useDeleteDemand } from '@/features/demands';
 import { Button, Badge } from '@/components/ui';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -48,6 +54,7 @@ import {
   Handshake,
   CheckCircle2,
   GraduationCap,
+  Bell,
 } from 'lucide-react';
 
 type DashboardTab =
@@ -56,12 +63,30 @@ type DashboardTab =
   | 'saved'
   | 'rentals'
   | 'mentorship'
+  | 'notifications'
   | 'stats'
   | 'profile';
 
+const VALID_DASHBOARD_TABS: DashboardTab[] = [
+  'listings',
+  'demands',
+  'saved',
+  'rentals',
+  'mentorship',
+  'notifications',
+  'stats',
+  'profile',
+];
+
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<DashboardTab>('listings');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab') as DashboardTab | null;
+  const activeTab: DashboardTab =
+    rawTab && VALID_DASHBOARD_TABS.includes(rawTab) ? rawTab : 'listings';
+  const setActiveTab = (tab: DashboardTab) => {
+    setSearchParams({ tab });
+  };
 
   const {
     data: listingsData,
@@ -92,6 +117,9 @@ export const DashboardPage: React.FC = () => {
   const myResourcesQuery = useMyResources(Boolean(user));
   const savedGuidesQuery = useSavedGuides(Boolean(user));
   const membershipQuery = useMyMembership(Boolean(user));
+  const notificationsQuery = useNotifications(Boolean(user), { page: 1, limit: 25 });
+  const markReadMutation = useMarkNotificationRead();
+  const markAllReadMutation = useMarkAllNotificationsRead();
 
   const listings = listingsData?.data || [];
   const demands = demandsData?.data || [];
@@ -104,6 +132,8 @@ export const DashboardPage: React.FC = () => {
   const myResources = myResourcesQuery.data?.data || [];
   const savedGuides = savedGuidesQuery.data?.data || [];
   const membership = membershipQuery.data?.data;
+  const notifications = notificationsQuery.data?.data?.items || [];
+  const unreadNotificationsCount = notificationsQuery.data?.data?.unreadCount || 0;
 
   return (
     <PageWrapper>
@@ -246,6 +276,26 @@ export const DashboardPage: React.FC = () => {
             <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">
               {sessions.length}
             </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'notifications'}
+            onClick={() => setActiveTab('notifications')}
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'notifications'
+                ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Bell className="w-4 h-4" />
+            <span>Notifications</span>
+            {unreadNotificationsCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full text-xs bg-indigo-600 text-white font-bold">
+                {unreadNotificationsCount}
+              </span>
+            )}
           </button>
 
           <button
@@ -744,6 +794,18 @@ export const DashboardPage: React.FC = () => {
             </div>
             <DashboardStats listings={listings} demands={demands} />
           </div>
+        )}
+
+        {/* Tab: Notifications */}
+        {activeTab === 'notifications' && (
+          <NotificationsPanel
+            items={notifications}
+            unreadCount={unreadNotificationsCount}
+            isLoading={notificationsQuery.isLoading}
+            onMarkRead={(id) => markReadMutation.mutate(id)}
+            onMarkAllRead={() => markAllReadMutation.mutate()}
+            isMarkingAll={markAllReadMutation.isPending}
+          />
         )}
 
         {/* Tab 4: Profile & Privacy Settings */}

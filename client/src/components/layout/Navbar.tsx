@@ -9,8 +9,10 @@ import {
   User as UserIcon,
   ShieldAlert,
   ChevronDown,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
+import { useNotifications } from '@/features/notifications';
 import { ECOSYSTEM_MODULES } from '@/utils/ecosystemModules';
 
 export const Navbar: React.FC = () => {
@@ -19,6 +21,11 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const notificationsQuery = useNotifications(isAuthenticated && Boolean(user), {
+    page: 1,
+    limit: 5,
+  });
+  const unreadCount = notificationsQuery.data?.data?.unreadCount || 0;
 
   const handleLogout = () => {
     logout();
@@ -201,6 +208,19 @@ export const Navbar: React.FC = () => {
 
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2 ml-1 pl-2.5 border-l border-slate-200">
+                <Link
+                  to="/dashboard?tab=notifications"
+                  title="Notifications"
+                  aria-label={`Notifications (${unreadCount} unread)`}
+                  className="relative p-2 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition-colors"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </Link>
                 <Link
                   to="/dashboard"
                   aria-current={isActive('/dashboard') ? 'page' : undefined}

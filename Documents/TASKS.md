@@ -75,7 +75,7 @@
 ---
 
 ## Phase 9 — Unified Dashboard & Notifications
-- [ ] **V2-901** — Implement `Notification` model & `/notifications/*` APIs; consolidate `DashboardPage` across Listings, Demands, Saved, Rentals, Sessions, Saved Resources, Membership/Credits, Notifications, and Privacy
+- [x] **V2-901** — Implement `Notification` model & `/notifications/*` APIs; consolidate `DashboardPage` across Listings, Demands, Saved, Rentals, Sessions, Saved Resources, Membership/Credits, Notifications, and Privacy
 
 ---
 

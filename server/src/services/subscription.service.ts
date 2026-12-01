@@ -7,6 +7,7 @@ import SessionCreditLedger, {
 } from '../models/SessionCreditLedger.model';
 import AdminAuditLog, { type IAdminAuditLog } from '../models/AdminAuditLog.model';
 import { ApiError } from '../utils/ApiError';
+import { safeNotify } from './notification.service';
 import type {
   GrantPilotMembershipInput,
   RevokeMembershipInput,
@@ -291,6 +292,15 @@ export const grantPilotMembershipAdmin = async (
     },
   });
 
+  await safeNotify({
+    recipientId: targetUser._id,
+    campus: targetUser.campus,
+    type: 'membership',
+    title: 'Campus Plus Pilot Activated',
+    message: `You have received ${input.durationDays} days of Campus Plus Pilot access with ${input.credits} mentorship session credits.`,
+    link: '/campus-plus',
+  });
+
   return membership;
 };
 
@@ -341,6 +351,15 @@ export const revokeMembershipAdmin = async (
     targetId: membership._id,
     reason: input.reason,
     details: { previousCreditsRemaining: prevCredits },
+  });
+
+  await safeNotify({
+    recipientId: membership.user,
+    campus: membership.campus,
+    type: 'membership',
+    title: 'Campus Plus Pilot Ended',
+    message: `Your Campus Plus pilot membership was revoked: ${input.reason}`,
+    link: '/campus-plus',
   });
 
   return membership;

@@ -4,6 +4,7 @@ import User from '../models/User.model';
 import ExchangeConfirmation, { type IExchangeConfirmation } from '../models/ExchangeConfirmation.model';
 import { ApiError } from '../utils/ApiError';
 import { increment, incrementSavings } from './stats.service';
+import { safeNotify } from './notification.service';
 import type { InitiateExchangeInput } from '../schemas/rental.schema';
 
 /**
@@ -117,6 +118,15 @@ export const initiateExchangeConfirmation = async (
     await listing.save();
   }
 
+  await safeNotify({
+    recipientId: peer._id,
+    campus: listing.campus,
+    type: 'exchange',
+    title: 'Confirm Book Exchange',
+    message: `Seller initiated exchange confirmation for "${listing.title}". Confirm handover in Rentals & Exchanges.`,
+    link: '/dashboard?tab=rentals',
+  });
+
   return exchange;
 };
 
@@ -169,6 +179,14 @@ export const confirmExchangeById = async (
       $set: { status: 'sold', availabilityStatus: 'unavailable' },
     });
     await recordConfirmedExchangeStats(exchange._id);
+    await safeNotify({
+      recipientId: exchange.seller,
+      campus: exchange.campus,
+      type: 'exchange',
+      title: 'Exchange Dual-Confirmed',
+      message: 'Both parties confirmed the textbook exchange. Verified impact stats updated.',
+      link: '/dashboard?tab=rentals',
+    });
   }
 
   return exchange;

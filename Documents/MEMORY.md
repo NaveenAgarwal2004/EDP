@@ -94,6 +94,16 @@
   - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **8 files / 18 tests passed** (`tests/ai.test.ts` verifying PII scrubbing prior to adapter forwarding, offline deterministic fallbacks, TTL caching, auth/validation + existing suites).
   - `client`: `npx tsc --noEmit; npm run lint; npm test; npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 173 files), **8 files / 19 tests passed** (`tests/Phase8AiAssist.test.tsx` confirming form inputs stay empty until explicit `Apply Draft` confirmation + existing suites), `vite build` (`8.83s`, PWA `dist/sw.js`).
 
+### Phase 9 — Unified Dashboard & Notifications (`V2-901`)
+- **Completed:**
+  - Server model & APIs: `Notification.model.ts`, `notification.service.ts` (`createNotification`, `safeNotify`, `getMyNotifications`, `markNotificationRead`, `markAllNotificationsRead`), `notification.controller.ts`, `notification.routes.ts` mounted at `/api/v1/notifications`.
+  - Real workflow notification triggers wired cleanly into `rental.service.ts`, `exchange.service.ts`, `mentorship.service.ts`, and `subscription.service.ts`.
+  - Client UI: `notification.types.ts`, `features/notifications/` (`notificationApi.ts`, `useNotifications.ts`, `NotificationsPanel.tsx`), Navbar live unread Bell indicator linking to `/dashboard?tab=notifications`, and `DashboardPage.tsx` `?tab=` deep-link synchronization across all consolidated modules (`listings`, `demands`, `saved`, `rentals`, `mentorship`, `notifications`, `stats`, `profile`).
+  - Test runner tuning: capped `server/vitest.config.ts` to `maxWorkers: 2` so concurrent `MongoMemoryServer` startup never starves CPU as suite count grows.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **9 files / 19 tests passed** (`tests/notifications.test.ts` verifying workflow notifications, unread counts, cross-user `403`, single read, and mark-all-read + existing suites).
+  - `client`: `npx tsc --noEmit`, `oxlint` (**0 warnings / 0 errors** on 179 files), `npm test` (**9 files / 20 tests passed**, including `tests/Phase9NotificationsDashboard.test.tsx`), and `tsc -b && vite build` (`7.30s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -105,4 +115,4 @@
 ---
 
 ## Next Step
-→ Review Phase 8 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 9 — Unified Dashboard & Notifications** (`V2-901`).
+→ Review Phase 9 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 10 — Admin & Moderation Expansion** (`V2-1001`) + **Phase 11 — Security, QA & Release Gates** (`V2-1101`).

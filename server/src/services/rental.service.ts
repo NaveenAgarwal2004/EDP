@@ -7,6 +7,7 @@ import RentalTransaction, {
 import ExchangeConfirmation from '../models/ExchangeConfirmation.model';
 import { ApiError } from '../utils/ApiError';
 import { computeVerifiedSavings, recordConfirmedExchangeStats } from './exchange.service';
+import { safeNotify } from './notification.service';
 import type { CreateRentalInput, UpdateRentalStatusInput } from '../schemas/rental.schema';
 
 const assertValidId = (id: string, label = 'rental ID'): void => {
@@ -67,7 +68,7 @@ export const createRentalRequest = async (
     throw new ApiError(409, 'Selected dates overlap with an existing accepted or active rental');
   }
 
-  return RentalTransaction.create({
+  const createdRental = await RentalTransaction.create({
     listing: listing._id,
     campus: listing.campus,
     owner: listing.lister,
@@ -80,6 +81,17 @@ export const createRentalRequest = async (
     proposedTerms: input.proposedTerms,
     agreedTerms: '',
   });
+
+  await safeNotify({
+    recipientId: listing.lister,
+    campus: listing.campus,
+    type: 'rental',
+    title: 'New Rental Request',
+    message: `A campus student requested to rent "${listing.title}". Review terms in your Rentals tab.`,
+    link: '/dashboard?tab=rentals',
+  });
+
+  return createdRental;
 };
 
 /**
@@ -207,6 +219,15 @@ export const transitionRentalStatus = async (
         throw new ApiError(409, 'Rental state changed concurrently; please refresh');
       }
 
+      await safeNotify({
+        recipientId: rental.borrower,
+        campus: rental.campus,
+        type: 'rental',
+        title: 'Rental Request Accepted',
+        message: 'The book owner accepted your rental request. Review terms to confirm handover.',
+        link: '/dashboard?tab=rentals',
+      });
+
       return accepted;
     }
 
@@ -219,6 +240,14 @@ export const transitionRentalStatus = async (
       }
       rental.status = 'rejected';
       await rental.save();
+      await safeNotify({
+        recipientId: rental.borrower,
+        campus: rental.campus,
+        type: 'rental',
+        title: 'Rental Request Declined',
+        message: 'Your rental request was declined by the book owner.',
+        link: '/dashboard?tab=rentals',
+      });
       return rental;
     }
 

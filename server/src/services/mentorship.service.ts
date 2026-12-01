@@ -7,6 +7,7 @@ import MentorReview, { type IMentorReview } from '../models/MentorReview.model';
 import { ApiError } from '../utils/ApiError';
 import { env } from '../config/env';
 import { sendMentorshipNotificationEmail } from './email.service';
+import { safeNotify } from './notification.service';
 import {
   consumeSessionCreditAtomic,
   refundSessionCreditAtomic,
@@ -413,6 +414,15 @@ export const requestMentorshipSession = async (
     );
   }
 
+  await safeNotify({
+    recipientId: mentorProfile.user,
+    campus: mentorProfile.campus,
+    type: 'mentorship',
+    title: 'New Mentorship Session Request',
+    message: `${menteeUser?.name || 'A student'} requested a session on "${input.topic}".`,
+    link: '/dashboard?tab=mentorship',
+  });
+
   return session;
 };
 
@@ -519,6 +529,14 @@ export const transitionSessionStatus = async (
       session.status = 'accepted';
       if (input.meetingNote) session.meetingNote = input.meetingNote;
       await session.save();
+      await safeNotify({
+        recipientId: session.mentee,
+        campus: session.campus,
+        type: 'mentorship',
+        title: 'Mentorship Session Accepted',
+        message: `Your mentor accepted the session on "${session.topic}".`,
+        link: '/dashboard?tab=mentorship',
+      });
       return session;
     }
 
@@ -541,6 +559,16 @@ export const transitionSessionStatus = async (
           'Credit refunded on mentor decline'
         );
       }
+      await safeNotify({
+        recipientId: session.mentee,
+        campus: session.campus,
+        type: 'mentorship',
+        title: 'Mentorship Session Declined',
+        message: `Your mentorship session on "${session.topic}" was declined.${
+          session.usedPlusCredit ? ' Your session credit has been refunded.' : ''
+        }`,
+        link: '/dashboard?tab=mentorship',
+      });
       return session;
     }
 
@@ -715,6 +743,21 @@ export const reviewMentorAdmin = async (
 
   await User.findByIdAndUpdate(profile.user, {
     $set: { isMentorApproved: input.status === 'approved' },
+  });
+
+  await safeNotify({
+    recipientId: profile.user,
+    campus: profile.campus,
+    type: 'mentorship',
+    title:
+      input.status === 'approved'
+        ? 'Mentor Profile Approved'
+        : 'Mentor Profile Update',
+    message:
+      input.status === 'approved'
+        ? 'Your mentor application was approved. You can now add availability slots.'
+        : `Your mentor profile status is now "${input.status}".`,
+    link: '/dashboard?tab=mentorship',
   });
 
   return profile;

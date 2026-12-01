@@ -14,6 +14,7 @@ import resourceRoutes from './resource.routes';
 import campusGuideRoutes from './campusGuide.routes';
 import subscriptionRoutes from './subscription.routes';
 import aiRoutes from './ai.routes';
+import notificationRoutes from './notification.routes';
 
 const router = Router();
 
@@ -32,5 +33,6 @@ router.use('/resources', resourceRoutes);
 router.use('/campus-guide', campusGuideRoutes);
 router.use('/subscriptions', subscriptionRoutes);
 router.use('/ai', aiRoutes);
+router.use('/notifications', notificationRoutes);
 
 export default router;
