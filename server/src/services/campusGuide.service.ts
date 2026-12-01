@@ -4,6 +4,7 @@ import GuideBookmark from '../models/GuideBookmark.model';
 import GuideFeedback, { type IGuideFeedback } from '../models/GuideFeedback.model';
 import { ApiError } from '../utils/ApiError';
 import { env } from '../config/env';
+import { recordAdminAudit } from './audit.service';
 import type {
   AdminResolveGuideCorrectionInput,
   AdminReviewGuideInput,
@@ -284,6 +285,16 @@ export const reviewGuideAdmin = async (
   article.reviewedBy = new mongoose.Types.ObjectId(adminId);
   article.reviewedAt = new Date();
   await article.save();
+
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: article.campus,
+    action: `campus_guide_${input.status}`,
+    targetModel: 'CampusGuideArticle',
+    targetId: article._id,
+    reason: input.moderationNote || `Guide marked ${input.status}`,
+  });
+
   return article;
 };
 
@@ -321,6 +332,15 @@ export const resolveGuideCorrectionAdmin = async (
       $set: { body: input.updatedBody },
     });
   }
+
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: feedback.campus,
+    action: `guide_correction_${input.status}`,
+    targetModel: 'GuideFeedback',
+    targetId: feedback._id,
+    reason: input.resolutionNote,
+  });
 
   return feedback;
 };

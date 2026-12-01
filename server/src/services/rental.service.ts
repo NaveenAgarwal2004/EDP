@@ -8,6 +8,7 @@ import ExchangeConfirmation from '../models/ExchangeConfirmation.model';
 import { ApiError } from '../utils/ApiError';
 import { computeVerifiedSavings, recordConfirmedExchangeStats } from './exchange.service';
 import { safeNotify } from './notification.service';
+import { recordAdminAudit } from './audit.service';
 import type { CreateRentalInput, UpdateRentalStatusInput } from '../schemas/rental.schema';
 
 const assertValidId = (id: string, label = 'rental ID'): void => {
@@ -487,6 +488,14 @@ export const resolveRentalDisputeAdmin = async (
 
   await rental.save();
   await releaseBookedRange(rental.listing, rental._id, 'available');
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: rental.campus,
+    action: `rental_dispute_${outcome}`,
+    targetModel: 'RentalTransaction',
+    targetId: rental._id,
+    reason: notes,
+  });
   return rental;
 };
 

@@ -12,6 +12,8 @@ import {
   useToggleUserVerified,
   useAdminDeleteListing,
   useResolveReport,
+  useAdminAnalytics,
+  useAdminAuditLogs,
   AdminUsersTable,
   AdminListingsTable,
   AdminReportsTable,
@@ -64,6 +66,7 @@ import {
   FileText,
   Compass,
   Crown,
+  BarChart3,
 } from 'lucide-react';
 import { CAMPUSES } from '@/utils/constants';
 
@@ -76,7 +79,8 @@ type AdminTab =
   | 'mentors'
   | 'resources'
   | 'campus-guide'
-  | 'subscriptions';
+  | 'subscriptions'
+  | 'analytics';
 
 export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('reports');
@@ -123,6 +127,15 @@ export const AdminPage: React.FC = () => {
   const guideCorrectionsQuery = useAdminGuideCorrections(activeTab === 'campus-guide');
   const subscriptionsQuery = useAdminSubscriptions(activeTab === 'subscriptions', {
     campus: campusFilter || undefined,
+  });
+  const analyticsQuery = useAdminAnalytics(
+    activeTab === 'analytics',
+    campusFilter || undefined
+  );
+  const auditLogsQuery = useAdminAuditLogs(activeTab === 'analytics', {
+    campus: campusFilter || undefined,
+    page,
+    limit: 25,
   });
 
   const toggleActiveMutation = useToggleUserActive();
@@ -172,6 +185,8 @@ export const AdminPage: React.FC = () => {
       ? adminGuidesQuery.isLoading || guideCorrectionsQuery.isLoading
       : activeTab === 'subscriptions'
       ? subscriptionsQuery.isLoading || subscriptionsQuery.isFetching
+      : activeTab === 'analytics'
+      ? analyticsQuery.isLoading || auditLogsQuery.isLoading
       : paginatedQuery.isLoading || paginatedQuery.isFetching;
   const pagination =
     activeTab === 'rentals' ||
@@ -180,6 +195,8 @@ export const AdminPage: React.FC = () => {
     activeTab === 'campus-guide' ||
     activeTab === 'subscriptions'
       ? undefined
+      : activeTab === 'analytics'
+      ? auditLogsQuery.data?.data?.pagination
       : paginatedQuery.data?.data?.pagination;
   const totalPages = pagination?.totalPages || 1;
   const totalItems =
@@ -208,6 +225,8 @@ export const AdminPage: React.FC = () => {
   const guideCorrections = guideCorrectionsQuery.data?.data || [];
   const pilotMemberships = subscriptionsQuery.data?.data?.memberships || [];
   const pilotAuditLogs = subscriptionsQuery.data?.data?.auditLogs || [];
+  const campusAnalytics = analyticsQuery.data?.data;
+  const auditLogEntries = auditLogsQuery.data?.data?.items || [];
 
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
 
@@ -301,6 +320,11 @@ export const AdminPage: React.FC = () => {
                 } else if (activeTab === 'campus-guide') {
                   adminGuidesQuery.refetch();
                   guideCorrectionsQuery.refetch();
+                } else if (activeTab === 'subscriptions') {
+                  subscriptionsQuery.refetch();
+                } else if (activeTab === 'analytics') {
+                  analyticsQuery.refetch();
+                  auditLogsQuery.refetch();
                 } else {
                   paginatedQuery.refetch();
                 }
@@ -464,6 +488,19 @@ export const AdminPage: React.FC = () => {
             <Crown className="w-4 h-4" />
             Campus Plus Pilot
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('analytics')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'analytics'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            Analytics &amp; Audit
+          </button>
         </div>
 
         {/* Filters & Search Toolbar */}
@@ -516,6 +553,8 @@ export const AdminPage: React.FC = () => {
           ? adminGuidesQuery.isError || guideCorrectionsQuery.isError
           : activeTab === 'subscriptions'
           ? subscriptionsQuery.isError
+          : activeTab === 'analytics'
+          ? analyticsQuery.isError || auditLogsQuery.isError
           : paginatedQuery.isError) ? (
           <ErrorMessage
             message="Failed to load administrative records from server."
@@ -533,6 +572,9 @@ export const AdminPage: React.FC = () => {
                 guideCorrectionsQuery.refetch();
               } else if (activeTab === 'subscriptions') {
                 subscriptionsQuery.refetch();
+              } else if (activeTab === 'analytics') {
+                analyticsQuery.refetch();
+                auditLogsQuery.refetch();
               } else {
                 paginatedQuery.refetch();
               }
@@ -1258,6 +1300,103 @@ export const AdminPage: React.FC = () => {
                             <span className="text-slate-600">{log.reason}</span>
                           </div>
                           <div className="text-slate-400">
+                            By {log.actor?.name || 'Admin'} ·{' '}
+                            {new Date(log.createdAt).toLocaleString('en-IN')}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'analytics' && (
+              <div className="space-y-8">
+                {campusAnalytics && (
+                  <section className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-extrabold text-slate-900">
+                          Campus Analytics — {campusAnalytics.scope}
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Live verified database counts. Moderation Queue:{' '}
+                          <strong>{campusAnalytics.metrics.totalModerationQueue}</strong> items
+                          awaiting action.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                      {[
+                        { label: 'Verified Students', value: campusAnalytics.metrics.totalUsers },
+                        { label: 'Active Books', value: campusAnalytics.metrics.activeListings },
+                        {
+                          label: 'Confirmed Exchanges',
+                          value: campusAnalytics.metrics.confirmedExchanges,
+                        },
+                        {
+                          label: 'Verified Savings',
+                          value: `₹${campusAnalytics.metrics.verifiedStudentSavingsInr.toLocaleString('en-IN')}`,
+                        },
+                        { label: 'Approved Mentors', value: campusAnalytics.metrics.approvedMentors },
+                        {
+                          label: 'Mentorship Sessions',
+                          value: campusAnalytics.metrics.totalSessions,
+                        },
+                        {
+                          label: 'Approved Resources',
+                          value: campusAnalytics.metrics.approvedResources,
+                        },
+                        { label: 'Approved Guides', value: campusAnalytics.metrics.approvedGuides },
+                        {
+                          label: 'Active Plus Pilots',
+                          value: campusAnalytics.metrics.activePlusMemberships,
+                        },
+                        {
+                          label: 'Moderation Queue',
+                          value: campusAnalytics.metrics.totalModerationQueue,
+                        },
+                      ].map((kpi) => (
+                        <div
+                          key={kpi.label}
+                          className="bg-white border border-slate-200 rounded-2xl p-4 space-y-1"
+                        >
+                          <div className="text-[11px] font-semibold text-slate-500">
+                            {kpi.label}
+                          </div>
+                          <div className="text-xl font-black text-indigo-600">{kpi.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                <section className="space-y-3">
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Unified Governance Audit Log ({auditLogEntries.length})
+                  </h2>
+                  {auditLogEntries.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 text-xs text-slate-500 text-center">
+                      No administrative governance actions logged yet for this scope.
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100">
+                      {auditLogEntries.map((log) => (
+                        <div
+                          key={log._id}
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="space-y-0.5">
+                            <div>
+                              <span className="font-bold text-slate-900">{log.action}</span>{' '}
+                              <span className="text-slate-400">({log.targetModel})</span> ·{' '}
+                              <span className="text-indigo-600 font-semibold">{log.campus}</span>
+                            </div>
+                            <div className="text-slate-600">{log.reason}</div>
+                          </div>
+                          <div className="text-slate-400 shrink-0">
                             By {log.actor?.name || 'Admin'} ·{' '}
                             {new Date(log.createdAt).toLocaleString('en-IN')}
                           </div>

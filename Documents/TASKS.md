@@ -80,7 +80,7 @@
 ---
 
 ## Phase 10 — Admin & Moderation Expansion
-- [ ] **V2-1001** — Add `AdminAuditLog` and extend `/api/v1/admin/*` + `AdminPage` (incrementally across Phases 3–7) for rental disputes, mentor approvals, session reports, resource copyright takedowns, Campus Guide approvals, and audited pilot membership grants
+- [x] **V2-1001** — Add `AdminAuditLog` and extend `/api/v1/admin/*` + `AdminPage` (incrementally across Phases 3–7) for rental disputes, mentor approvals, session reports, resource copyright takedowns, Campus Guide approvals, and audited pilot membership grants
 
 ---
 

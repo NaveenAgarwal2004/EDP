@@ -11,6 +11,7 @@ import {
   verifySignedAccessToken,
 } from '../integrations/storage/resourceStorage.service';
 import { hasActivePlusMembership } from './subscription.service';
+import { recordAdminAudit } from './audit.service';
 import type {
   AdminResolveResourceReportInput,
   AdminReviewResourceInput,
@@ -389,6 +390,16 @@ export const reviewResourceAdmin = async (
   resource.reviewedBy = new mongoose.Types.ObjectId(adminId);
   resource.reviewedAt = new Date();
   await resource.save();
+
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: resource.campus,
+    action: `resource_${input.status}`,
+    targetModel: 'AcademicResource',
+    targetId: resource._id,
+    reason: input.moderationNote || input.takedownReason || `Resource marked ${input.status}`,
+  });
+
   return resource;
 };
 
@@ -431,6 +442,15 @@ export const resolveResourceReportAdmin = async (
       },
     });
   }
+
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: report.campus,
+    action: `resource_report_${input.status}`,
+    targetModel: 'ResourceReport',
+    targetId: report._id,
+    reason: input.resolutionNote,
+  });
 
   return report;
 };

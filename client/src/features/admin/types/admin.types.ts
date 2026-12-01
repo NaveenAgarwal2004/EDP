@@ -63,6 +63,47 @@ export type ReportReason =
   | 'Already sold'
   | 'Other';
 
+export interface AdminAuditEntry {
+  _id: string;
+  actor?: {
+    _id: string;
+    name: string;
+    email: string;
+    campus: string;
+  };
+  campus: string;
+  action: string;
+  targetModel: string;
+  targetId: string;
+  reason: string;
+  createdAt: string;
+}
+
+export interface AdminAnalyticsData {
+  scope: string;
+  metrics: {
+    totalUsers: number;
+    activeListings: number;
+    donatedListings: number;
+    openDemands: number;
+    confirmedExchanges: number;
+    verifiedStudentSavingsInr: number;
+    totalRentals: number;
+    disputedRentals: number;
+    pendingListingReports: number;
+    approvedMentors: number;
+    pendingMentors: number;
+    totalSessions: number;
+    approvedResources: number;
+    pendingResources: number;
+    pendingResourceReports: number;
+    approvedGuides: number;
+    pendingGuides: number;
+    activePlusMemberships: number;
+    totalModerationQueue: number;
+  };
+}
+
 export type ReportStatus = 'pending' | 'resolved' | 'dismissed';
 
 export interface AdminReport {

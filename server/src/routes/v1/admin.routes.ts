@@ -22,6 +22,8 @@ import {
   reviewGuideAdminHandler,
   getGuideCorrectionsAdminHandler,
   resolveGuideCorrectionAdminHandler,
+  getAdminAnalyticsHandler,
+  getAuditLogsAdminHandler,
 } from '../../controllers/admin.controller';
 import {
   getAdminSubscriptionsHandler,
@@ -134,5 +136,9 @@ router.patch(
   validate(revokeMembershipSchema),
   asyncHandler(revokeMembershipHandler)
 );
+
+// Campus Analytics & Unified Admin Audit Logs
+router.get('/analytics', asyncHandler(getAdminAnalyticsHandler));
+router.get('/audit-logs', asyncHandler(getAuditLogsAdminHandler));
 
 export default router;

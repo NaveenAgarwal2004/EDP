@@ -8,6 +8,7 @@ import { ApiError } from '../utils/ApiError';
 import { env } from '../config/env';
 import { sendMentorshipNotificationEmail } from './email.service';
 import { safeNotify } from './notification.service';
+import { recordAdminAudit } from './audit.service';
 import {
   consumeSessionCreditAtomic,
   refundSessionCreditAtomic,
@@ -758,6 +759,15 @@ export const reviewMentorAdmin = async (
         ? 'Your mentor application was approved. You can now add availability slots.'
         : `Your mentor profile status is now "${input.status}".`,
     link: '/dashboard?tab=mentorship',
+  });
+
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: profile.campus,
+    action: `mentor_profile_${input.status}`,
+    targetModel: 'MentorProfile',
+    targetId: profile._id,
+    reason: input.moderationNote || `Mentor profile ${input.status}`,
   });
 
   return profile;

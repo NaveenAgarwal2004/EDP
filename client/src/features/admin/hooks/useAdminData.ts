@@ -89,3 +89,22 @@ export const useReportListing = () => {
     },
   });
 };
+
+export const useAdminAnalytics = (enabled = true, campus?: string) => {
+  return useQuery({
+    queryKey: ['admin-analytics', campus],
+    queryFn: () => adminApi.getAnalytics(campus),
+    enabled,
+  });
+};
+
+export const useAdminAuditLogs = (
+  enabled = true,
+  params?: { campus?: string; action?: string; page?: number; limit?: number }
+) => {
+  return useQuery({
+    queryKey: ['admin-audit-logs', params],
+    queryFn: () => adminApi.getAuditLogs(params),
+    enabled,
+  });
+};

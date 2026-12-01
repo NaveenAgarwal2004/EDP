@@ -104,6 +104,15 @@
   - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **9 files / 19 tests passed** (`tests/notifications.test.ts` verifying workflow notifications, unread counts, cross-user `403`, single read, and mark-all-read + existing suites).
   - `client`: `npx tsc --noEmit`, `oxlint` (**0 warnings / 0 errors** on 179 files), `npm test` (**9 files / 20 tests passed**, including `tests/Phase9NotificationsDashboard.test.tsx`), and `tsc -b && vite build` (`7.30s`, PWA `dist/sw.js`).
 
+### Phase 10 — Admin & Moderation Expansion (`V2-1001`)
+- **Completed:**
+  - Server services & endpoints: `audit.service.ts` (`recordAdminAudit`, `getAuditLogsAdmin`, `getAdminAnalytics`) + `/api/v1/admin/analytics` and `/api/v1/admin/audit-logs` in `admin.controller.ts` & `admin.routes.ts`.
+  - Unified `AdminAuditLog` instrumentation wired across user toggle/verify, listing deletion, listing report resolution (`admin.service.ts`), rental dispute resolution (`rental.service.ts`), mentor profile moderation (`mentorship.service.ts`), resource moderation & copyright takedowns (`resource.service.ts`), Campus Guide moderation & corrections (`campusGuide.service.ts`), and Campus Plus pilot grants/revocations (`subscription.service.ts`).
+  - Client Admin console: extended `admin.types.ts`, `adminApi.ts`, `useAdminData.ts`, and added the `Analytics & Audit` tab in `AdminPage.tsx` displaying live campus-scoped KPIs and unified `AdminAuditLog` timeline.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **10 files / 20 tests passed** (`tests/adminGovernance.test.ts` verifying RBAC `403` protection, unified `AdminAuditLog` recording, and campus-scoped analytics + all prior suites).
+  - `client`: `npx tsc --noEmit`, `oxlint` (**0 warnings / 0 errors** on 180 files), `npm test` (**10 files / 21 tests passed**, including `tests/Phase10AdminAnalytics.test.tsx`), `tsc -b && vite build` (`1.60s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -115,4 +124,4 @@
 ---
 
 ## Next Step
-→ Review Phase 9 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 10 — Admin & Moderation Expansion** (`V2-1001`) + **Phase 11 — Security, QA & Release Gates** (`V2-1101`).
+→ Review Phase 10 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 11 — Security, QA & Release Gates** (`V2-1101`).

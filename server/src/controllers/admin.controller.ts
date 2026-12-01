@@ -29,6 +29,7 @@ import {
   getGuideCorrectionsAdmin,
   resolveGuideCorrectionAdmin,
 } from '../services/campusGuide.service';
+import { getAdminAnalytics, getAuditLogsAdmin } from '../services/audit.service';
 import { apiResponse } from '../utils/apiResponse';
 import { ApiError } from '../utils/ApiError';
 
@@ -50,7 +51,7 @@ export const getUsersAdminHandler = async (req: Request, res: Response): Promise
  */
 export const toggleUserActiveHandler = async (req: Request, res: Response): Promise<void> => {
   const id = req.params.id as string;
-  const updatedUser = await toggleUserActive(id);
+  const updatedUser = await toggleUserActive(id, req.user?.userId);
   res.status(200).json(apiResponse(true, `User active status toggled to ${updatedUser.isActive}`, updatedUser));
 };
 
@@ -59,7 +60,7 @@ export const toggleUserActiveHandler = async (req: Request, res: Response): Prom
  */
 export const toggleUserVerifiedHandler = async (req: Request, res: Response): Promise<void> => {
   const id = req.params.id as string;
-  const updatedUser = await toggleUserVerified(id);
+  const updatedUser = await toggleUserVerified(id, req.user?.userId);
   res.status(200).json(apiResponse(true, `User email verification toggled to ${updatedUser.isEmailVerified}`, updatedUser));
 };
 
@@ -84,7 +85,7 @@ export const deleteListingAdminHandler = async (req: Request, res: Response): Pr
   const id = req.params.id as string;
   const hard = req.query.hard === 'true';
 
-  await adminDeleteListing(id, hard);
+  await adminDeleteListing(id, hard, req.user?.userId);
   res.status(200).json(apiResponse(true, 'Listing removed by administrator', null));
 };
 
@@ -334,4 +335,26 @@ export const resolveGuideCorrectionAdminHandler = async (
     req.body
   );
   res.status(200).json(apiResponse(true, 'Campus guide correction resolved', resolved));
+};
+
+/**
+ * GET /api/v1/admin/analytics
+ */
+export const getAdminAnalyticsHandler = async (req: Request, res: Response): Promise<void> => {
+  const campus = req.query.campus as string | undefined;
+  const analytics = await getAdminAnalytics(campus);
+  res.status(200).json(apiResponse(true, 'Campus admin analytics fetched', analytics));
+};
+
+/**
+ * GET /api/v1/admin/audit-logs
+ */
+export const getAuditLogsAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const result = await getAuditLogsAdmin({
+    campus: req.query.campus as string | undefined,
+    action: req.query.action as string | undefined,
+    page: req.query.page ? Number(req.query.page) : 1,
+    limit: req.query.limit ? Number(req.query.limit) : 25,
+  });
+  res.status(200).json(apiResponse(true, 'Admin audit logs fetched', result));
 };

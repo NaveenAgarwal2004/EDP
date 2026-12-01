@@ -5,6 +5,8 @@ import type {
   AdminListing,
   AdminDemand,
   AdminReport,
+  AdminAnalyticsData,
+  AdminAuditEntry,
   ReportReason,
 } from '../types/admin.types';
 
@@ -72,6 +74,25 @@ export const adminApi = {
     const response = await api.post<ApiResponse<AdminReport>>(`/listings/${listingId}/report`, {
       reason,
       details,
+    });
+    return response.data;
+  },
+
+  getAnalytics: async (campus?: string): Promise<ApiResponse<AdminAnalyticsData>> => {
+    const response = await api.get<ApiResponse<AdminAnalyticsData>>('/admin/analytics', {
+      params: campus ? { campus } : undefined,
+    });
+    return response.data;
+  },
+
+  getAuditLogs: async (params?: {
+    campus?: string;
+    action?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<AdminAuditEntry>> => {
+    const response = await api.get<PaginatedResponse<AdminAuditEntry>>('/admin/audit-logs', {
+      params,
     });
     return response.data;
   },

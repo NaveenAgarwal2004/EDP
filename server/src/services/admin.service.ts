@@ -4,6 +4,7 @@ import Listing, { type IListing } from '../models/Listing.model';
 import DemandPost, { type IDemandPost } from '../models/DemandPost.model';
 import Report, { type IReport, type ReportReason } from '../models/Report.model';
 import { ApiError } from '../utils/ApiError';
+import { recordAdminAudit } from './audit.service';
 
 export interface AdminPaginationOptions {
   page?: number;
@@ -82,7 +83,10 @@ export const getAllUsers = async (
 /**
  * Toggle user active/deactivated state and increment tokenVersion when suspending.
  */
-export const toggleUserActive = async (userId: string): Promise<IUser> => {
+export const toggleUserActive = async (
+  userId: string,
+  adminId?: string
+): Promise<IUser> => {
   assertValidObjectId(userId, 'user ID');
 
   const user = await User.findOne({ _id: userId, isDeleted: false }).select('+tokenVersion');
@@ -96,6 +100,15 @@ export const toggleUserActive = async (userId: string): Promise<IUser> => {
   }
   await user.save();
 
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: user.campus,
+    action: user.isActive ? 'reactivate_user' : 'suspend_user',
+    targetModel: 'User',
+    targetId: user._id,
+    reason: `Account ${user.isActive ? 'reactivated' : 'suspended'} via admin moderation`,
+  });
+
   const safeUser = await User.findById(user._id).select(USER_SAFE_SELECT);
   if (!safeUser) {
     throw new ApiError(404, 'User not found');
@@ -106,7 +119,10 @@ export const toggleUserActive = async (userId: string): Promise<IUser> => {
 /**
  * Manually toggle email verification (edge cases).
  */
-export const toggleUserVerified = async (userId: string): Promise<IUser> => {
+export const toggleUserVerified = async (
+  userId: string,
+  adminId?: string
+): Promise<IUser> => {
   assertValidObjectId(userId, 'user ID');
 
   const user = await User.findOne({ _id: userId, isDeleted: false });
@@ -116,6 +132,15 @@ export const toggleUserVerified = async (userId: string): Promise<IUser> => {
 
   user.isEmailVerified = !user.isEmailVerified;
   await user.save();
+
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: user.campus,
+    action: 'toggle_user_verified',
+    targetModel: 'User',
+    targetId: user._id,
+    reason: `Email verified flag set to ${user.isEmailVerified}`,
+  });
 
   const safeUser = await User.findById(user._id).select(USER_SAFE_SELECT);
   if (!safeUser) {
@@ -176,7 +201,8 @@ export const getAllListingsAdmin = async (
  */
 export const adminDeleteListing = async (
   listingId: string,
-  hardDelete = false
+  hardDelete = false,
+  adminId?: string
 ): Promise<void> => {
   assertValidObjectId(listingId, 'listing ID');
 
@@ -185,6 +211,14 @@ export const adminDeleteListing = async (
     if (!deleted) {
       throw new ApiError(404, 'Listing not found');
     }
+    await recordAdminAudit({
+      actorId: adminId,
+      campus: deleted.campus,
+      action: 'hard_delete_listing',
+      targetModel: 'Listing',
+      targetId: deleted._id,
+      reason: `Hard-deleted listing "${deleted.title}"`,
+    });
     return;
   }
 
@@ -196,6 +230,15 @@ export const adminDeleteListing = async (
   listing.isDeleted = true;
   listing.deletedAt = new Date();
   await listing.save();
+
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: listing.campus,
+    action: 'soft_delete_listing',
+    targetModel: 'Listing',
+    targetId: listing._id,
+    reason: `Removed listing "${listing.title}" from public display`,
+  });
 };
 
 /**
@@ -332,6 +375,16 @@ export const resolveReport = async (
   report.resolvedBy = new mongoose.Types.ObjectId(adminId);
   report.resolvedAt = new Date();
   await report.save();
+
+  const listingDoc = await Listing.findById(report.listing).select('campus').lean();
+  await recordAdminAudit({
+    actorId: adminId,
+    campus: listingDoc?.campus || 'Unknown',
+    action: `listing_report_${status}`,
+    targetModel: 'Report',
+    targetId: report._id,
+    reason: `Listing report marked ${status}`,
+  });
 
   return report;
 };
