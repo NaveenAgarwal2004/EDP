@@ -1,8 +1,16 @@
 import mongoose, { Document, Schema, Model } from 'mongoose';
 
 export type BookCondition = 'New' | 'Good' | 'Acceptable';
-export type ListingType = 'sell' | 'rent';
+export type ListingType = 'sell' | 'rent' | 'donate';
 export type ListingStatus = 'active' | 'booked' | 'sold' | 'expired';
+export type RentalRatePeriod = 'semester' | 'month' | 'week';
+export type ListingAvailabilityStatus = 'available' | 'rented' | 'unavailable';
+
+export interface IListingBookedRange {
+  rentalId: mongoose.Types.ObjectId;
+  startDate: Date;
+  endDate: Date;
+}
 
 export interface IListing extends Document {
   _id: mongoose.Types.ObjectId;
@@ -17,6 +25,11 @@ export interface IListing extends Document {
   condition: BookCondition;
   type: ListingType;
   price: number;
+  referenceMrp?: number;
+  referenceSource?: string;
+  rentalRatePeriod?: RentalRatePeriod;
+  availabilityStatus: ListingAvailabilityStatus;
+  bookedRanges: IListingBookedRange[];
   location: string;
   images: string[];
   status: ListingStatus;
@@ -85,13 +98,44 @@ const ListingSchema = new Schema<IListing>(
     },
     type: {
       type: String,
-      enum: ['sell', 'rent'],
-      required: [true, 'Listing type (sell/rent) is required'],
+      enum: ['sell', 'rent', 'donate'],
+      required: [true, 'Listing type (sell/rent/donate) is required'],
     },
     price: {
       type: Number,
       required: [true, 'Price is required'],
       min: [0, 'Price cannot be negative'],
+    },
+    referenceMrp: {
+      type: Number,
+      min: [0, 'Reference MRP cannot be negative'],
+    },
+    referenceSource: {
+      type: String,
+      trim: true,
+      maxlength: [80, 'Reference source cannot exceed 80 characters'],
+      default: '',
+    },
+    rentalRatePeriod: {
+      type: String,
+      enum: ['semester', 'month', 'week'],
+      default: 'semester',
+    },
+    availabilityStatus: {
+      type: String,
+      enum: ['available', 'rented', 'unavailable'],
+      default: 'available',
+    },
+    bookedRanges: {
+      type: [
+        {
+          _id: false,
+          rentalId: { type: Schema.Types.ObjectId, ref: 'RentalTransaction', required: true },
+          startDate: { type: Date, required: true },
+          endDate: { type: Date, required: true },
+        },
+      ],
+      default: [],
     },
     location: {
       type: String,

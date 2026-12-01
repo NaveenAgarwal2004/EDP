@@ -1,6 +1,8 @@
 export type BookCondition = 'New' | 'Good' | 'Acceptable';
-export type ListingType = 'sell' | 'rent';
+export type ListingType = 'sell' | 'rent' | 'donate';
 export type ListingStatus = 'active' | 'booked' | 'sold' | 'expired';
+export type RentalRatePeriod = 'semester' | 'month' | 'week';
+export type ListingAvailabilityStatus = 'available' | 'rented' | 'unavailable';
 
 export interface ListingLister {
   id: string;
@@ -23,6 +25,10 @@ export interface Listing {
   condition: BookCondition;
   type: ListingType;
   price: number;
+  referenceMrp?: number;
+  referenceSource?: string;
+  rentalRatePeriod?: RentalRatePeriod;
+  availabilityStatus?: ListingAvailabilityStatus;
   location: string;
   images: string[];
   status: ListingStatus;

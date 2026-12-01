@@ -3,7 +3,7 @@ import Listing, { IListing, ListingStatus } from '../models/Listing.model';
 import User from '../models/User.model';
 import { ApiError } from '../utils/ApiError';
 import { env } from '../config/env';
-import { increment, incrementSavings } from './stats.service';
+import { increment } from './stats.service';
 import { sendContactNotification } from './email.service';
 import { CreateListingInput, UpdateListingInput } from '../schemas/listing.schema';
 
@@ -282,7 +282,9 @@ export const softDeleteListing = async (
 };
 
 /**
- * Update status of a listing (e.g. marked as 'sold').
+ * Update status of a listing.
+ * V2 Integrity: Unilateral 'sold' marking does NOT increment totalExchanges or estimatedSavings;
+ * completed impact counters increment only via dual-confirmed ExchangeConfirmation records.
  */
 export const markStatus = async (
   id: string,
@@ -301,14 +303,13 @@ export const markStatus = async (
     throw new ApiError(403, 'You are not authorized to modify this listing');
   }
 
-  const previousStatus = listing.status;
   listing.status = newStatus;
-  await listing.save();
-
-  if (newStatus === 'sold' && previousStatus !== 'sold') {
-    increment('totalExchanges');
-    incrementSavings(listing.price);
+  if (newStatus === 'sold' || newStatus === 'expired') {
+    listing.availabilityStatus = 'unavailable';
+  } else if (newStatus === 'active' && listing.bookedRanges.length === 0) {
+    listing.availabilityStatus = 'available';
   }
+  await listing.save();
 
   return listing;
 };

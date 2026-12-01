@@ -80,3 +80,70 @@ export const useMarkListingStatus = () => {
     },
   });
 };
+
+export const useSavedListings = (enabled = true) => {
+  return useQuery({
+    queryKey: ['saved-listings'],
+    queryFn: () => listingsApi.getSavedListings(),
+    enabled,
+  });
+};
+
+export const useToggleSaveListing = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => listingsApi.toggleSaveListing(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['saved-listings'] });
+    },
+  });
+};
+
+export const useListingRecommendations = (id: string | undefined) => {
+  return useQuery({
+    queryKey: ['listing-recommendations', id],
+    queryFn: () => listingsApi.getRecommendations(id!),
+    enabled: !!id,
+  });
+};
+
+export const useMyExchanges = (enabled = true) => {
+  return useQuery({
+    queryKey: ['my-exchanges'],
+    queryFn: () => listingsApi.getMyExchanges(),
+    enabled,
+  });
+};
+
+export const useInitiateExchange = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      listingId,
+      peerEmail,
+      agreedPrice,
+    }: {
+      listingId: string;
+      peerEmail: string;
+      agreedPrice: number;
+    }) => listingsApi.initiateExchange(listingId, { peerEmail, agreedPrice }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-exchanges'] });
+      queryClient.invalidateQueries({ queryKey: ['listings'] });
+      queryClient.invalidateQueries({ queryKey: ['my-listings'] });
+    },
+  });
+};
+
+export const useConfirmExchange = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (exchangeId: string) => listingsApi.confirmExchange(exchangeId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-exchanges'] });
+      queryClient.invalidateQueries({ queryKey: ['platform-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['listings'] });
+      queryClient.invalidateQueries({ queryKey: ['my-listings'] });
+    },
+  });
+};

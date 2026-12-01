@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Listing } from '@/types/listing.types';
 import { CourseCodeTag } from './CourseCodeTag';
+import { SavedListingButton } from './SavedListingButton';
 import { Badge } from '@/components/ui/Badge';
 import { BookOpen, MapPin, IndianRupee } from 'lucide-react';
 
@@ -10,6 +11,7 @@ interface ListingCardProps {
 }
 
 export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
+  const listingId = listing.id || (listing as unknown as { _id: string })._id;
   const coverImage = listing.images && listing.images.length > 0 ? listing.images[0] : null;
 
   const conditionVariantMap = {
@@ -18,9 +20,21 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
     Acceptable: 'warning' as const,
   };
 
+  const typeBadge =
+    listing.type === 'donate'
+      ? { label: 'Free Donation', className: 'bg-emerald-600/90 text-white' }
+      : listing.type === 'rent'
+      ? { label: 'For Rent', className: 'bg-sky-500/90 text-white' }
+      : { label: 'For Sale', className: 'bg-indigo-600/90 text-white' };
+
+  const savingsPct =
+    listing.referenceMrp && listing.referenceMrp > listing.price && listing.price >= 0
+      ? Math.round(((listing.referenceMrp - listing.price) / listing.referenceMrp) * 100)
+      : null;
+
   return (
     <Link
-      to={`/listings/${listing.id || (listing as unknown as { _id: string })._id}`}
+      to={`/listings/${listingId}`}
       className="group bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between"
     >
       <div>
@@ -40,16 +54,17 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
             </div>
           )}
 
+          {/* Bookmark Toggle */}
+          <div className="absolute top-2.5 left-2.5">
+            <SavedListingButton listingId={listingId} compact />
+          </div>
+
           {/* Type Badge Floating on Cover */}
           <div className="absolute top-2.5 right-2.5">
             <span
-              className={`text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm backdrop-blur-md ${
-                listing.type === 'rent'
-                  ? 'bg-sky-500/90 text-white'
-                  : 'bg-indigo-600/90 text-white'
-              }`}
+              className={`text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm backdrop-blur-md ${typeBadge.className}`}
             >
-              {listing.type === 'rent' ? 'For Rent' : 'For Sale'}
+              {typeBadge.label}
             </span>
           </div>
         </div>
@@ -75,18 +90,30 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing }) => {
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center text-base font-bold text-indigo-600">
-              <IndianRupee className="w-4 h-4 stroke-[2.5]" />
-              <span>{listing.price.toLocaleString('en-IN')}</span>
-              {listing.type === 'rent' && (
-                <span className="text-xs text-slate-400 font-normal ml-0.5">/sem</span>
-              )}
-            </div>
+            {listing.type === 'donate' ? (
+              <span className="text-sm font-extrabold text-emerald-700">Free (₹0)</span>
+            ) : (
+              <div className="flex items-center text-base font-bold text-indigo-600">
+                <IndianRupee className="w-4 h-4 stroke-[2.5]" />
+                <span>{listing.price.toLocaleString('en-IN')}</span>
+                {listing.type === 'rent' && (
+                  <span className="text-xs text-slate-400 font-normal ml-0.5">
+                    /{listing.rentalRatePeriod === 'week' ? 'wk' : listing.rentalRatePeriod === 'month' ? 'mo' : 'sem'}
+                  </span>
+                )}
+              </div>
+            )}
 
             <Badge variant={conditionVariantMap[listing.condition] || 'neutral'}>
               {listing.condition}
             </Badge>
           </div>
+
+          {savingsPct !== null && savingsPct > 0 && listing.referenceSource && (
+            <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 rounded-md px-2 py-0.5 inline-block">
+              Save {savingsPct}% vs {listing.referenceSource}
+            </div>
+          )}
         </div>
       </div>
 

@@ -12,6 +12,13 @@ import {
   renewListing,
   recordContactIntent,
 } from '../services/listing.service';
+import { getSavedListings, toggleSavedListing } from '../services/savedListing.service';
+import { getListingRecommendations } from '../services/matching.service';
+import {
+  initiateExchangeConfirmation,
+  confirmExchangeById,
+  getMyExchanges,
+} from '../services/exchange.service';
 import { env } from '../config/env';
 
 const resolveEffectiveCampus = (req: Request): string => {
@@ -150,4 +157,94 @@ export const contactSellerHandler = async (req: Request, res: Response): Promise
   const id = req.params.id as string;
   await recordContactIntent(id, req.user.userId, req.user.campus, req.user.role);
   res.status(200).json(apiResponse(true, 'Seller notified of contact intent', null));
+};
+
+/**
+ * POST /api/v1/listings/:id/save
+ */
+export const toggleSaveListingHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const result = await toggleSavedListing(
+    req.user.userId,
+    req.user.campus,
+    req.user.role,
+    req.params.id as string
+  );
+  res
+    .status(200)
+    .json(
+      apiResponse(
+        true,
+        result.saved ? 'Listing saved to bookmarks' : 'Listing removed from bookmarks',
+        result
+      )
+    );
+};
+
+/**
+ * GET /api/v1/listings/saved
+ */
+export const getSavedListingsHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const saved = await getSavedListings(req.user.userId, req.user.campus);
+  res.status(200).json(apiResponse(true, 'Saved listings fetched successfully', saved));
+};
+
+/**
+ * GET /api/v1/listings/:id/recommendations
+ */
+export const getListingRecommendationsHandler = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const recommendations = await getListingRecommendations(
+    req.params.id as string,
+    req.user?.campus,
+    req.user?.role
+  );
+  res
+    .status(200)
+    .json(apiResponse(true, 'Recommended campus books fetched', recommendations));
+};
+
+/**
+ * POST /api/v1/listings/:id/confirm-exchange
+ */
+export const initiateExchangeHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const exchange = await initiateExchangeConfirmation(
+    req.params.id as string,
+    req.user.userId,
+    req.user.campus,
+    req.body
+  );
+  res
+    .status(201)
+    .json(apiResponse(true, 'Exchange initiated; awaiting peer confirmation', exchange));
+};
+
+/**
+ * PATCH /api/v1/listings/exchanges/:exchangeId/confirm
+ */
+export const confirmExchangeHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const exchange = await confirmExchangeById(
+    req.params.exchangeId as string,
+    req.user.userId
+  );
+  res.status(200).json(apiResponse(true, 'Exchange confirmed and recorded', exchange));
+};
+
+/**
+ * GET /api/v1/listings/exchanges/mine
+ */
+export const getMyExchangesHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const exchanges = await getMyExchanges(req.user.userId);
+  res.status(200).json(apiResponse(true, 'Your exchanges fetched successfully', exchanges));
 };

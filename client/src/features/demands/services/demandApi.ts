@@ -1,6 +1,7 @@
 import api from '@/lib/axios';
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types';
 import type { DemandPost, CreateDemandPayload } from '@/types/demand.types';
+import type { DemandMatchItem } from '@/types/rental.types';
 
 export interface DemandsQueryParams {
   campus?: string;
@@ -32,6 +33,11 @@ export const demandApi = {
 
   deleteDemand: async (id: string): Promise<ApiResponse<null>> => {
     const response = await api.delete<ApiResponse<null>>(`/demands/${id}`);
+    return response.data;
+  },
+
+  getDemandMatches: async (id: string): Promise<ApiResponse<DemandMatchItem[]>> => {
+    const response = await api.get<ApiResponse<DemandMatchItem[]>>(`/demands/${id}/matches`);
     return response.data;
   },
 };

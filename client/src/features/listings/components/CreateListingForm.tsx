@@ -58,7 +58,13 @@ export const CreateListingForm: React.FC = () => {
         semester: data.semester,
         condition: data.condition,
         type: data.type,
-        price: Number(data.price),
+        price: data.type === 'donate' ? 0 : Number(data.price),
+        referenceMrp:
+          typeof data.referenceMrp === 'number' && !Number.isNaN(data.referenceMrp)
+            ? data.referenceMrp
+            : undefined,
+        referenceSource: data.referenceSource || undefined,
+        rentalRatePeriod: data.type === 'rent' ? data.rentalRatePeriod || 'semester' : undefined,
         location: data.location,
         images: data.images,
       });
@@ -158,14 +164,14 @@ export const CreateListingForm: React.FC = () => {
           {...register('condition')}
         />
 
-        {/* Sell vs Rent Toggle */}
+        {/* Sell vs Rent vs Donate Toggle */}
         <div className="space-y-1.5">
           <label className="block text-xs font-semibold text-slate-700">Listing Type *</label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setValue('type', 'sell')}
-              className={`py-2.5 px-3 rounded-lg text-xs font-semibold border transition-all ${
+              className={`py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
                 selectedType === 'sell'
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -176,25 +182,47 @@ export const CreateListingForm: React.FC = () => {
             <button
               type="button"
               onClick={() => setValue('type', 'rent')}
-              className={`py-2.5 px-3 rounded-lg text-xs font-semibold border transition-all ${
+              className={`py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
                 selectedType === 'rent'
                   ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
             >
-              For Rent (Semester)
+              For Rent
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setValue('type', 'donate');
+                setValue('price', 0);
+              }}
+              className={`py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
+                selectedType === 'donate'
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              Donate Free
             </button>
           </div>
           <input type="hidden" {...register('type')} />
         </div>
       </div>
 
-      {/* Price & Location */}
+      {/* Price, Rental Period & Location */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
-          label={selectedType === 'rent' ? 'Rental Fee (₹ for semester) *' : 'Selling Price (₹) *'}
+          label={
+            selectedType === 'donate'
+              ? 'Donation Price (Free)'
+              : selectedType === 'rent'
+              ? 'Rental Fee (₹) *'
+              : 'Selling Price (₹) *'
+          }
           type="number"
-          placeholder="e.g. 250"
+          min={0}
+          disabled={selectedType === 'donate'}
+          placeholder={selectedType === 'donate' ? '0' : 'e.g. 250'}
           leftIcon={<Tag className="w-4 h-4" />}
           error={errors.price?.message}
           {...register('price', { valueAsNumber: true })}
@@ -207,6 +235,40 @@ export const CreateListingForm: React.FC = () => {
           helperText="Where you prefer to hand over the book"
           error={errors.location?.message}
           {...register('location')}
+        />
+      </div>
+
+      {selectedType === 'rent' && (
+        <Select
+          label="Rental Rate Period"
+          options={[
+            { value: 'semester', label: 'Per Semester' },
+            { value: 'month', label: 'Per Month' },
+            { value: 'week', label: 'Per Week' },
+          ]}
+          error={errors.rentalRatePeriod?.message}
+          {...register('rentalRatePeriod')}
+        />
+      )}
+
+      {/* Optional Verified Reference Price Comparison */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+        <Input
+          label="Verified Reference MRP (Optional ₹)"
+          type="number"
+          min={0}
+          placeholder="e.g. 850"
+          helperText="Only enter the actual printed cover/catalog MRP"
+          error={errors.referenceMrp?.message}
+          {...register('referenceMrp', {
+            setValueAs: (v) => (v === '' || v === undefined ? undefined : Number(v)),
+          })}
+        />
+        <Input
+          label="Reference Source (Optional)"
+          placeholder="e.g. Printed Cover MRP, Amazon Catalog"
+          error={errors.referenceSource?.message}
+          {...register('referenceSource')}
         />
       </div>
 

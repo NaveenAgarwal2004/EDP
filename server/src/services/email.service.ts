@@ -129,3 +129,32 @@ export const sendExpiryReminder = async (
     console.error('Failed to send expiry reminder email:', err.message);
   });
 };
+
+/**
+ * Send rental return reminder (due soon or overdue) to borrower/owner.
+ */
+export const sendRentalReminderEmail = async (
+  to: string,
+  recipientName: string,
+  bookTitle: string,
+  endDate: Date,
+  isOverdue: boolean
+): Promise<void> => {
+  const formattedDate = endDate.toLocaleDateString('en-IN');
+  const subject = isOverdue
+    ? `Overdue textbook rental return: "${bookTitle}"`
+    : `Reminder: Textbook rental "${bookTitle}" due on ${formattedDate}`;
+
+  const mailOptions = {
+    ...emailDefaults,
+    to,
+    subject,
+    text: isOverdue
+      ? `Hello ${recipientName},\n\nYour campus rental for "${bookTitle}" passed its due date (${formattedDate}). Please coordinate return on CampusBookExchange.\n\nBest,\nCampusBookExchange Team`
+      : `Hello ${recipientName},\n\nFriendly reminder that your campus rental for "${bookTitle}" is due back on ${formattedDate}.\n\nBest,\nCampusBookExchange Team`,
+  };
+
+  transporter.sendMail(mailOptions).catch((err) => {
+    console.error('Failed to send rental reminder email:', err.message);
+  });
+};

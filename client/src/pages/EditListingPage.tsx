@@ -54,6 +54,9 @@ export const EditListingPage: React.FC = () => {
       condition: listing.condition,
       type: listing.type,
       price: listing.price,
+      referenceMrp: listing.referenceMrp,
+      referenceSource: listing.referenceSource || '',
+      rentalRatePeriod: listing.rentalRatePeriod || 'semester',
       location: listing.location,
       images: listing.images || [],
     });
@@ -73,7 +76,13 @@ export const EditListingPage: React.FC = () => {
         semester: data.semester || undefined,
         condition: data.condition,
         type: data.type,
-        price: data.price,
+        price: data.type === 'donate' ? 0 : data.price,
+        referenceMrp:
+          typeof data.referenceMrp === 'number' && !Number.isNaN(data.referenceMrp)
+            ? data.referenceMrp
+            : undefined,
+        referenceSource: data.referenceSource || undefined,
+        rentalRatePeriod: data.type === 'rent' ? data.rentalRatePeriod || 'semester' : undefined,
         location: data.location,
         images: data.images,
       });
@@ -232,7 +241,8 @@ export const EditListingPage: React.FC = () => {
                 <Select
                   options={[
                     { value: 'sell', label: 'For Sale' },
-                    { value: 'rent', label: 'For Rent (Semester)' },
+                    { value: 'rent', label: 'For Rent' },
+                    { value: 'donate', label: 'Donate Free (₹0)' },
                   ]}
                   error={errors.type?.message}
                   {...register('type')}

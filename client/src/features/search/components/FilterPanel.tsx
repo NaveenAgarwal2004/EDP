@@ -34,6 +34,7 @@ const TYPE_OPTIONS = [
   { value: '', label: 'All Types' },
   { value: 'sell', label: 'For Sale' },
   { value: 'rent', label: 'For Rent' },
+  { value: 'donate', label: 'Free Donations' },
 ];
 
 const CONDITION_OPTIONS = [

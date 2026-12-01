@@ -1,10 +1,22 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { DemandPost } from '@/types/demand.types';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
+import { demandApi } from '../services/demandApi';
 import { CourseCodeTag } from '@/features/listings/components/CourseCodeTag';
 import { Button } from '@/components/ui';
 import { buildWhatsAppDemandResponseLink } from '@/utils/buildWhatsAppLink';
-import { MessageCircle, CheckCircle2, Trash2, IndianRupee, Clock, User, ShieldAlert } from 'lucide-react';
+import {
+  MessageCircle,
+  CheckCircle2,
+  Trash2,
+  IndianRupee,
+  Clock,
+  User,
+  ShieldAlert,
+  Sparkles,
+  ExternalLink,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface DemandCardProps {
@@ -25,6 +37,14 @@ export const DemandCard: React.FC<DemandCardProps> = ({
   const { user, isAuthenticated } = useAuth();
 
   const demandId = demand.id || demand._id || '';
+  const [showMatches, setShowMatches] = useState(false);
+
+  const matchesQuery = useQuery({
+    queryKey: ['demand-matches', demandId],
+    queryFn: () => demandApi.getDemandMatches(demandId),
+    enabled: showMatches && Boolean(demandId),
+  });
+
   const requester = demand.requester;
   const isOwner =
     user && requester && (user.id === requester.id || user.id === requester._id);
@@ -162,6 +182,56 @@ export const DemandCard: React.FC<DemandCardProps> = ({
             <span className="text-xs text-slate-400 italic">No phone number attached</span>
           )}
         </div>
+      </div>
+
+      {/* Deterministic Demand-to-Listing Matches */}
+      <div className="pt-2 border-t border-slate-100 space-y-2">
+        <button
+          type="button"
+          onClick={() => setShowMatches((prev) => !prev)}
+          className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{showMatches ? 'Hide Matching Books' : 'Find Matching Books on Campus'}</span>
+        </button>
+
+        {showMatches && (
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+            {matchesQuery.isLoading ? (
+              <p className="text-slate-500">Scanning campus listings...</p>
+            ) : matchesQuery.isError ? (
+              <p className="text-rose-600">Could not check matching listings right now.</p>
+            ) : (matchesQuery.data?.data || []).length === 0 ? (
+              <p className="text-slate-500">No active campus listings match this request yet.</p>
+            ) : (
+              (matchesQuery.data?.data || []).map((match) => {
+                const matchId = match.listing.id || (match.listing as unknown as { _id: string })._id;
+                return (
+                  <Link
+                    key={matchId}
+                    to={`/listings/${matchId}`}
+                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-800 truncate">
+                        {match.listing.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {match.matchReasons.join(' · ')}
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 font-bold text-indigo-600 shrink-0">
+                      {match.listing.type === 'donate'
+                        ? 'Free'
+                        : `₹${match.listing.price.toLocaleString('en-IN')}`}
+                      <ExternalLink className="w-3 h-3" />
+                    </span>
+                  </Link>
+                );
+              })
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

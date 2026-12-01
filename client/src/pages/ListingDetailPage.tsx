@@ -10,6 +10,11 @@ import { Button, Badge } from '@/components/ui';
 import { CourseCodeTag } from '@/features/listings/components/CourseCodeTag';
 import { WhatsAppShareButton } from '@/features/listings/components/WhatsAppShareButton';
 import { ListingStatusBadge } from '@/features/listings/components/ListingStatusBadge';
+import { ListingCard } from '@/features/listings/components/ListingCard';
+import { SavedListingButton } from '@/features/listings/components/SavedListingButton';
+import { ConfirmExchangeModal } from '@/features/listings/components/ConfirmExchangeModal';
+import { useListingRecommendations } from '@/features/listings/hooks/useListings';
+import { RequestRentalModal } from '@/features/rentals';
 import { ContactSellerModal } from '@/features/listings/components/ContactSellerModal';
 import { ReportListingModal } from '@/features/admin/components/ReportListingModal';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
@@ -37,12 +42,16 @@ export const ListingDetailPage: React.FC = () => {
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isRentalModalOpen, setIsRentalModalOpen] = useState(false);
+  const [isExchangeModalOpen, setIsExchangeModalOpen] = useState(false);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['listing', id],
     queryFn: () => listingsApi.getListingById(id as string),
     enabled: !!id,
   });
+  const recommendationsQuery = useListingRecommendations(id);
+  const recommendations = recommendationsQuery.data?.data || [];
 
   const markSoldMutation = useMutation({
     mutationFn: () => listingsApi.markStatus(id as string, 'sold'),
@@ -186,12 +195,18 @@ export const ListingDetailPage: React.FC = () => {
                 <ListingStatusBadge status={listing.status} />
                 <span
                   className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                    listing.type === 'rent'
+                    listing.type === 'donate'
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                      : listing.type === 'rent'
                       ? 'bg-sky-100 text-sky-700 border border-sky-200'
                       : 'bg-indigo-100 text-indigo-700 border border-indigo-200'
                   }`}
                 >
-                  {listing.type === 'rent' ? 'For Rent (Semester)' : 'For Sale'}
+                  {listing.type === 'donate'
+                    ? 'Free Donation'
+                    : listing.type === 'rent'
+                    ? `For Rent (${listing.rentalRatePeriod || 'semester'})`
+                    : 'For Sale'}
                 </span>
                 <Badge variant={conditionVariantMap[listing.condition] || 'neutral'}>
                   Condition: {listing.condition}
@@ -209,14 +224,38 @@ export const ListingDetailPage: React.FC = () => {
                 <p className="text-base text-slate-600">by <span className="font-semibold text-slate-800">{listing.author}</span></p>
               </div>
 
-              {/* Price Banner */}
-              <div className="flex items-baseline gap-2 py-3 px-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
-                <div className="flex items-center text-3xl font-extrabold text-indigo-600">
-                  <IndianRupee className="w-6 h-6 stroke-[2.5]" />
-                  <span>{listing.price.toLocaleString('en-IN')}</span>
+              {/* Price & Verified Reference Comparison Banner */}
+              <div className="py-3 px-4 rounded-xl bg-indigo-50/70 border border-indigo-100 space-y-1">
+                <div className="flex items-baseline gap-2">
+                  {listing.type === 'donate' ? (
+                    <span className="text-2xl font-extrabold text-emerald-700">Free Donation (₹0)</span>
+                  ) : (
+                    <>
+                      <div className="flex items-center text-3xl font-extrabold text-indigo-600">
+                        <IndianRupee className="w-6 h-6 stroke-[2.5]" />
+                        <span>{listing.price.toLocaleString('en-IN')}</span>
+                      </div>
+                      {listing.type === 'rent' && (
+                        <span className="text-xs text-indigo-700 font-medium">
+                          per {listing.rentalRatePeriod || 'semester'} rental
+                        </span>
+                      )}
+                    </>
+                  )}
                 </div>
-                {listing.type === 'rent' && (
-                  <span className="text-xs text-indigo-700 font-medium">per semester rental</span>
+                {listing.referenceMrp && listing.referenceMrp > 0 && listing.referenceSource && (
+                  <p className="text-xs text-slate-600">
+                    Verified Reference MRP:{' '}
+                    <span className="line-through font-medium">
+                      ₹{listing.referenceMrp.toLocaleString('en-IN')}
+                    </span>{' '}
+                    ({listing.referenceSource})
+                    {listing.referenceMrp > listing.price && (
+                      <span className="ml-1.5 font-bold text-emerald-700">
+                        · Save ₹{(listing.referenceMrp - listing.price).toLocaleString('en-IN')}
+                      </span>
+                    )}
+                  </p>
                 )}
               </div>
 
@@ -270,15 +309,24 @@ export const ListingDetailPage: React.FC = () => {
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {listing.status === 'active' && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        isLoading={markSoldMutation.isPending}
-                        onClick={() => markSoldMutation.mutate()}
-                        leftIcon={<CheckCircle2 className="w-4 h-4" />}
-                      >
-                        Mark as Sold
-                      </Button>
+                      <>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => setIsExchangeModalOpen(true)}
+                          leftIcon={<CheckCircle2 className="w-4 h-4" />}
+                        >
+                          Record Confirmed Exchange
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          isLoading={markSoldMutation.isPending}
+                          onClick={() => markSoldMutation.mutate()}
+                        >
+                          Mark Closed
+                        </Button>
+                      </>
                     )}
                     <Button
                       variant="secondary"
@@ -306,26 +354,43 @@ export const ListingDetailPage: React.FC = () => {
                 </div>
               ) : (
                 // Buyer Action Buttons
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button
-                    variant="primary"
-                    disabled={listing.status === 'sold'}
-                    onClick={() => setIsContactModalOpen(true)}
-                    className="flex-1 py-3 text-sm font-bold shadow-md"
-                    leftIcon={<MessageCircle className="w-4 h-4" />}
-                  >
-                    {listing.status === 'sold' ? 'Book Already Sold' : 'Contact Seller (WhatsApp / Call)'}
-                  </Button>
-                  <WhatsAppShareButton
-                    title={listing.title}
-                    price={listing.price}
-                    url={canonicalUrl}
-                    listingId={listing.id || listing._id || id || ''}
-                  />
-                  <ShareButton
-                    title={`${listing.title} — ₹${listing.price} on CampusBookExchange`}
-                    url={canonicalUrl}
-                  />
+                <div className="space-y-2.5">
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    {listing.type === 'rent' && listing.status === 'active' && (
+                      <Button
+                        variant="primary"
+                        onClick={() => setIsRentalModalOpen(true)}
+                        className="flex-1 py-3 text-sm font-bold shadow-md bg-sky-600 hover:bg-sky-700"
+                        leftIcon={<Calendar className="w-4 h-4" />}
+                      >
+                        Request Rental
+                      </Button>
+                    )}
+                    <Button
+                      variant={listing.type === 'rent' ? 'secondary' : 'primary'}
+                      disabled={listing.status === 'sold'}
+                      onClick={() => setIsContactModalOpen(true)}
+                      className="flex-1 py-3 text-sm font-bold shadow-sm"
+                      leftIcon={<MessageCircle className="w-4 h-4" />}
+                    >
+                      {listing.status === 'sold'
+                        ? 'Book Already Closed'
+                        : 'Contact Student'}
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SavedListingButton listingId={listing.id || listing._id || id || ''} />
+                    <WhatsAppShareButton
+                      title={listing.title}
+                      price={listing.price}
+                      url={canonicalUrl}
+                      listingId={listing.id || listing._id || id || ''}
+                    />
+                    <ShareButton
+                      title={`${listing.title} — ₹${listing.price} on CampusBookExchange`}
+                      url={canonicalUrl}
+                    />
+                  </div>
                 </div>
               )}
 
@@ -345,6 +410,23 @@ export const ListingDetailPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Deterministic Same-Campus Book Recommendations */}
+        {recommendations.length > 0 && (
+          <section className="mt-12 space-y-4">
+            <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">
+              Similar Books Available on Campus
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {recommendations.map((rec) => (
+                <ListingCard
+                  key={rec.id || (rec as unknown as { _id: string })._id}
+                  listing={rec}
+                />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Contact Seller Modal */}
@@ -352,6 +434,26 @@ export const ListingDetailPage: React.FC = () => {
         isOpen={isContactModalOpen}
         onClose={() => setIsContactModalOpen(false)}
         listing={listing}
+      />
+
+      {/* Request Rental Modal */}
+      <RequestRentalModal
+        isOpen={isRentalModalOpen}
+        onClose={() => setIsRentalModalOpen(false)}
+        listingId={listing.id || listing._id || id || ''}
+        listingTitle={listing.title}
+        rentalAmount={listing.price}
+        rentalRatePeriod={listing.rentalRatePeriod}
+      />
+
+      {/* Dual-Party Exchange Confirmation Modal */}
+      <ConfirmExchangeModal
+        isOpen={isExchangeModalOpen}
+        onClose={() => setIsExchangeModalOpen(false)}
+        listingId={listing.id || listing._id || id || ''}
+        listingTitle={listing.title}
+        listingType={listing.type}
+        defaultPrice={listing.price}
       />
 
       {/* Report Listing Modal */}

@@ -10,6 +10,7 @@ import {
   getAllReports,
   resolveReport,
 } from '../services/admin.service';
+import { getRentalsAdmin, resolveRentalDisputeAdmin } from '../services/rental.service';
 import { apiResponse } from '../utils/apiResponse';
 import { ApiError } from '../utils/ApiError';
 
@@ -130,4 +131,31 @@ export const resolveReportHandler = async (req: Request, res: Response): Promise
 
   const updatedReport = await resolveReport(id, req.user.userId, status);
   res.status(200).json(apiResponse(true, `Report marked as ${status}`, updatedReport));
+};
+
+/**
+ * GET /api/v1/admin/rentals
+ */
+export const getRentalsAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const status = req.query.status as string | undefined;
+  const campus = req.query.campus as string | undefined;
+  const rentals = await getRentalsAdmin(status, campus);
+  res.status(200).json(apiResponse(true, 'Admin rentals fetched successfully', rentals));
+};
+
+/**
+ * PATCH /api/v1/admin/rentals/:id/resolve
+ */
+export const resolveRentalDisputeHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) {
+    throw new ApiError(401, 'Authentication required');
+  }
+  const { outcome, notes } = req.body;
+  const resolved = await resolveRentalDisputeAdmin(
+    req.params.id as string,
+    req.user.userId,
+    outcome,
+    notes
+  );
+  res.status(200).json(apiResponse(true, 'Rental dispute resolved', resolved));
 };

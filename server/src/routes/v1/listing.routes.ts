@@ -9,6 +9,12 @@ import {
   markStatusHandler,
   renewListingHandler,
   contactSellerHandler,
+  toggleSaveListingHandler,
+  getSavedListingsHandler,
+  getListingRecommendationsHandler,
+  initiateExchangeHandler,
+  confirmExchangeHandler,
+  getMyExchangesHandler,
 } from '../../controllers/listing.controller';
 import { createReportHandler } from '../../controllers/admin.controller';
 import { requireAuth, optionalAuth } from '../../middleware/auth.middleware';
@@ -20,13 +26,25 @@ import {
   updateListingSchema,
   updateStatusSchema,
 } from '../../schemas/listing.schema';
+import { initiateExchangeSchema } from '../../schemas/rental.schema';
 import { createReportSchema } from '../../schemas/report.schema';
 
 const router = Router();
 
+// Static authenticated routes BEFORE /:id
+router.get('/mine', requireAuth, asyncHandler(getMyListingsHandler));
+router.get('/saved', requireAuth, asyncHandler(getSavedListingsHandler));
+router.get('/exchanges/mine', requireAuth, asyncHandler(getMyExchangesHandler));
+router.patch(
+  '/exchanges/:exchangeId/confirm',
+  requireAuth,
+  requireEmailVerified,
+  asyncHandler(confirmExchangeHandler)
+);
+
 // Public / Gated listings
 router.get('/', optionalAuth, asyncHandler(getListingsHandler));
-router.get('/mine', requireAuth, asyncHandler(getMyListingsHandler));
+router.get('/:id/recommendations', optionalAuth, asyncHandler(getListingRecommendationsHandler));
 router.get('/:id', optionalAuth, asyncHandler(getListingByIdHandler));
 
 // Protected & Verified listing operations
@@ -52,6 +70,14 @@ router.patch(
   requireAuth,
   requireEmailVerified,
   asyncHandler(contactSellerHandler)
+);
+router.post('/:id/save', requireAuth, asyncHandler(toggleSaveListingHandler));
+router.post(
+  '/:id/confirm-exchange',
+  requireAuth,
+  requireEmailVerified,
+  validate(initiateExchangeSchema),
+  asyncHandler(initiateExchangeHandler)
 );
 router.post(
   '/:id/report',

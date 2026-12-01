@@ -28,6 +28,20 @@
   - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **2 files / 8 tests passed** (`tests/auth.test.ts`, `tests/marketplace.security.test.ts`).
   - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 119 files), **2 files / 7 tests passed** (`tests/AuthAndStats.test.tsx`, `tests/Phase2BrandingAndNav.test.tsx`), `vite build` (`1.83s`, PWA `dist/sw.js`).
 
+### Phase 3 — Marketplace V2 & Rentals (Complete & Verified)
+- **Donations, Bookmarks, Reference MRP & Matching (`V2-301`):**
+  - Extended `Listing.model.ts` + Zod schemas with `'donate'` (enforced `price: 0`), optional `referenceMrp` + `referenceSource`, `rentalRatePeriod`, `availabilityStatus`, and `bookedRanges` for concurrency locks.
+  - Added `SavedListing.model.ts`, `savedListing.service.ts`, and `POST /api/v1/listings/:id/save` + `GET /api/v1/listings/saved` endpoints; wired `SavedListingButton` & Dashboard **Saved Books** tab.
+  - Added deterministic campus-scoped `matching.service.ts` powering `GET /api/v1/demands/:id/matches` (Demand Board card match finder) and `GET /api/v1/listings/:id/recommendations`.
+- **Rental Lifecycle & Atomic Concurrency Control (`V2-302`):**
+  - Added `RentalTransaction.model.ts`, `rental.schema.ts`, `rental.service.ts`, `rental.controller.ts`, and `/api/v1/rentals/*` routes covering `requested → accepted → terms_agreed → handover_confirmed → active → returned → completed` plus `rejected`, `cancelled`, `overdue`, and `disputed`.
+  - Enforced atomic conditional booking (`Listing.findOneAndUpdate` `$not: { $elemMatch }` + `$push`) preventing concurrent double-booking of overlapping dates, strict owner/borrower privacy, cron due/overdue reminders (`listingExpiry.cron.ts`), and admin dispute resolution (`GET /api/v1/admin/rentals`, `PATCH /api/v1/admin/rentals/:id/resolve` + Admin Console tab).
+- **Dual-Confirmed Exchanges & Honest Impact Counters (`V2-303`):**
+  - Added `ExchangeConfirmation.model.ts` & `exchange.service.ts`; removed unilateral `totalExchanges`/`estimatedSavings` inflation from `listing.service.ts` `markStatus('sold')`. Platform stats now increment atomically (`statsRecorded` guard) only on dual-confirmed exchanges or completed rental returns.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **3 files / 11 tests passed** (`tests/auth.test.ts`: 5, `tests/marketplace.security.test.ts`: 3, `tests/marketplaceV2.rentals.test.ts`: 3 including concurrent overlap `Promise.all([accept, accept])` -> `[200, 409]`).
+  - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 129 files), **3 files / 10 tests passed** (`tests/AuthAndStats.test.tsx`, `tests/Phase2BrandingAndNav.test.tsx`, `tests/Phase3MarketplaceV2.test.tsx`), `vite build` (`2.22s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -39,4 +53,4 @@
 ---
 
 ## Next Step
-→ Review Phase 2 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 3 — Marketplace V2 & Rentals** (`V2-301`–`V2-303`).
+→ Review Phase 3 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 4 — Senior-Junior Mentorship Hub** (`V2-401`–`V2-402`).

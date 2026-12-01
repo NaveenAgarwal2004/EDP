@@ -40,9 +40,9 @@
 ---
 
 ## Phase 3 — Marketplace V2 & Rentals
-- [ ] **V2-301** — Add `donate` listing type, `SavedListing` bookmarks, deterministic Demand Board matching, and verified-reference price comparison
-- [ ] **V2-302** — Implement `RentalTransaction` model + full rental lifecycle (`requested → accepted → terms_agreed → handover_confirmed → active → returned → completed` + `rejected/cancelled/overdue/disputed`) with atomic overlap concurrency protection
-- [ ] **V2-303** — Implement `ExchangeConfirmation` so `totalExchanges` and verified savings increment only upon confirmed exchange; build Rentals & Bookmarks UI + tests
+- [x] **V2-301** — Add `donate` listing type, `SavedListing` bookmarks, deterministic Demand Board matching, and verified-reference price comparison
+- [x] **V2-302** — Implement `RentalTransaction` model + full rental lifecycle (`requested → accepted → terms_agreed → handover_confirmed → active → returned → completed` + `rejected/cancelled/overdue/disputed`) with atomic overlap concurrency protection
+- [x] **V2-303** — Implement `ExchangeConfirmation` so `totalExchanges` and verified savings increment only upon confirmed exchange; build Rentals & Bookmarks UI + tests
 
 ---
 

@@ -17,6 +17,11 @@ import {
   AdminReportsTable,
   AdminDemandsTable,
 } from '@/features/admin';
+import {
+  useAdminRentals,
+  useAdminResolveRentalDispute,
+  RentalStatusBadge,
+} from '@/features/rentals';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Button, Input } from '@/components/ui';
 import { Spinner } from '@/components/ui/Spinner';
@@ -33,7 +38,7 @@ import {
 } from 'lucide-react';
 import { CAMPUSES } from '@/utils/constants';
 
-type AdminTab = 'users' | 'listings' | 'demands' | 'reports';
+type AdminTab = 'users' | 'listings' | 'demands' | 'reports' | 'rentals';
 
 export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('reports');
@@ -57,11 +62,15 @@ export const AdminPage: React.FC = () => {
   const listingsQuery = useAdminListings(activeTab === 'listings' ? queryParams : undefined);
   const demandsQuery = useAdminDemands(activeTab === 'demands' ? queryParams : undefined);
   const usersQuery = useAdminUsers(activeTab === 'users' ? queryParams : undefined);
+  const rentalsQuery = useAdminRentals(activeTab === 'rentals', {
+    campus: campusFilter || undefined,
+  });
 
   const toggleActiveMutation = useToggleUserActive();
   const toggleVerifiedMutation = useToggleUserVerified();
   const deleteListingMutation = useAdminDeleteListing();
   const resolveReportMutation = useResolveReport();
+  const resolveRentalMutation = useAdminResolveRentalDispute();
 
   const showNotification = (type: 'success' | 'error', text: string) => {
     setActionMessage({ type, text });
@@ -76,7 +85,7 @@ export const AdminPage: React.FC = () => {
     setSearchTerm('');
   };
 
-  const activeQuery =
+  const paginatedQuery =
     activeTab === 'reports'
       ? reportsQuery
       : activeTab === 'listings'
@@ -85,15 +94,22 @@ export const AdminPage: React.FC = () => {
       ? demandsQuery
       : usersQuery;
 
-  const isLoading = activeQuery.isLoading || activeQuery.isFetching;
-  const pagination = activeQuery.data?.data?.pagination;
+  const isLoading =
+    activeTab === 'rentals'
+      ? rentalsQuery.isLoading || rentalsQuery.isFetching
+      : paginatedQuery.isLoading || paginatedQuery.isFetching;
+  const pagination = activeTab === 'rentals' ? undefined : paginatedQuery.data?.data?.pagination;
   const totalPages = pagination?.totalPages || 1;
-  const totalItems = pagination?.total || 0;
+  const totalItems =
+    activeTab === 'rentals'
+      ? rentalsQuery.data?.data?.length || 0
+      : pagination?.total || 0;
 
   const reports = reportsQuery.data?.data?.items || [];
   const listings = listingsQuery.data?.data?.items || [];
   const demands = demandsQuery.data?.data?.items || [];
   const users = usersQuery.data?.data?.items || [];
+  const rentals = rentalsQuery.data?.data || [];
 
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
 
@@ -175,7 +191,9 @@ export const AdminPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => activeQuery.refetch()}
+              onClick={() =>
+                activeTab === 'rentals' ? rentalsQuery.refetch() : paginatedQuery.refetch()
+              }
               disabled={isLoading}
               className="text-xs text-slate-600"
             >
@@ -270,6 +288,19 @@ export const AdminPage: React.FC = () => {
             <Users className="w-4 h-4" />
             User Accounts
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('rentals')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'rentals'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <ShieldAlert className="w-4 h-4" />
+            Rental Disputes
+          </button>
         </div>
 
         {/* Filters & Search Toolbar */}
@@ -312,10 +343,12 @@ export const AdminPage: React.FC = () => {
         </div>
 
         {/* Tab Content */}
-        {activeQuery.isError ? (
+        {(activeTab === 'rentals' ? rentalsQuery.isError : paginatedQuery.isError) ? (
           <ErrorMessage
             message="Failed to load administrative records from server."
-            onRetry={() => activeQuery.refetch()}
+            onRetry={() =>
+              activeTab === 'rentals' ? rentalsQuery.refetch() : paginatedQuery.refetch()
+            }
           />
         ) : isLoading ? (
           <div className="py-24 flex flex-col items-center justify-center text-slate-400">
@@ -350,6 +383,85 @@ export const AdminPage: React.FC = () => {
                 isTogglingActive={toggleActiveMutation.isPending}
                 isTogglingVerify={toggleVerifiedMutation.isPending}
               />
+            )}
+
+            {activeTab === 'rentals' && (
+              <div className="space-y-3">
+                {rentals.length === 0 ? (
+                  <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                    No rental records or disputes matching this filter.
+                  </div>
+                ) : (
+                  rentals.map((rental) => (
+                    <div
+                      key={rental._id}
+                      className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1 text-xs">
+                        <div className="flex items-center gap-2">
+                          <RentalStatusBadge status={rental.status} />
+                          <span className="font-semibold text-slate-600">{rental.campus}</span>
+                        </div>
+                        <div className="font-bold text-sm text-slate-900">
+                          {rental.listing?.title || 'Rental Book'}
+                        </div>
+                        <div className="text-slate-500">
+                          Owner: {rental.owner?.name} · Borrower: {rental.borrower?.name} ·{' '}
+                          {new Date(rental.startDate).toLocaleDateString('en-IN')} –{' '}
+                          {new Date(rental.endDate).toLocaleDateString('en-IN')}
+                        </div>
+                        {rental.damageReport?.description && (
+                          <div className="text-rose-700 font-medium">
+                            Dispute note: {rental.damageReport.description}
+                          </div>
+                        )}
+                      </div>
+                      {rental.status === 'disputed' && (
+                        <div className="flex flex-wrap gap-2 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            isLoading={resolveRentalMutation.isPending}
+                            onClick={async () => {
+                              try {
+                                await resolveRentalMutation.mutateAsync({
+                                  id: rental._id,
+                                  outcome: 'resolved_completed',
+                                  notes: 'Resolved by campus admin as completed',
+                                });
+                                showNotification('success', 'Rental dispute resolved as completed.');
+                              } catch {
+                                showNotification('error', 'Failed to resolve rental dispute.');
+                              }
+                            }}
+                          >
+                            Resolve Completed
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            isLoading={resolveRentalMutation.isPending}
+                            onClick={async () => {
+                              try {
+                                await resolveRentalMutation.mutateAsync({
+                                  id: rental._id,
+                                  outcome: 'resolved_cancelled',
+                                  notes: 'Resolved by campus admin as cancelled',
+                                });
+                                showNotification('success', 'Rental dispute cancelled.');
+                              } catch {
+                                showNotification('error', 'Failed to resolve rental dispute.');
+                              }
+                            }}
+                          >
+                            Cancel &amp; Release
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
             )}
           </div>
         )}

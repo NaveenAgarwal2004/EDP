@@ -6,6 +6,7 @@ import {
   fulfillDemand,
   softDeleteDemand,
 } from '../services/demand.service';
+import { getDemandMatches } from '../services/matching.service';
 import { apiResponse } from '../utils/apiResponse';
 import { ApiError } from '../utils/ApiError';
 import { env } from '../config/env';
@@ -84,4 +85,16 @@ export const deleteDemandHandler = async (req: Request, res: Response): Promise<
   const id = req.params.id as string;
   await softDeleteDemand(id, req.user.userId, req.user.role);
   res.status(200).json(apiResponse(true, 'Demand request removed successfully', null));
+};
+
+/**
+ * GET /api/v1/demands/:id/matches
+ */
+export const getDemandMatchesHandler = async (req: Request, res: Response): Promise<void> => {
+  const matches = await getDemandMatches(
+    req.params.id as string,
+    req.user?.campus,
+    req.user?.role
+  );
+  res.status(200).json(apiResponse(true, 'Demand matches computed successfully', matches));
 };

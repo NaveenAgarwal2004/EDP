@@ -1,6 +1,13 @@
 import api from '@/lib/axios';
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types';
-import type { Listing, ListingStatus, BookCondition, ListingType } from '@/types/listing.types';
+import type {
+  Listing,
+  ListingStatus,
+  BookCondition,
+  ListingType,
+  RentalRatePeriod,
+} from '@/types/listing.types';
+import type { ExchangeConfirmation, SavedListingItem } from '@/types/rental.types';
 
 export interface ListingsQueryParams {
   page?: number;
@@ -24,6 +31,9 @@ export interface CreateListingPayload {
   condition: BookCondition;
   type: ListingType;
   price: number;
+  referenceMrp?: number;
+  referenceSource?: string;
+  rentalRatePeriod?: RentalRatePeriod;
   location: string;
   images: string[];
 }
@@ -112,6 +122,48 @@ export const listingsApi = {
 
   notifyContact: async (id: string): Promise<ApiResponse<null>> => {
     const response = await api.patch<ApiResponse<null>>(`/listings/${id}/contact`);
+    return response.data;
+  },
+
+  toggleSaveListing: async (
+    id: string
+  ): Promise<ApiResponse<{ saved: boolean; listingId: string }>> => {
+    const response = await api.post<ApiResponse<{ saved: boolean; listingId: string }>>(
+      `/listings/${id}/save`
+    );
+    return response.data;
+  },
+
+  getSavedListings: async (): Promise<ApiResponse<SavedListingItem[]>> => {
+    const response = await api.get<ApiResponse<SavedListingItem[]>>('/listings/saved');
+    return response.data;
+  },
+
+  getRecommendations: async (id: string): Promise<ApiResponse<Listing[]>> => {
+    const response = await api.get<ApiResponse<Listing[]>>(`/listings/${id}/recommendations`);
+    return response.data;
+  },
+
+  initiateExchange: async (
+    listingId: string,
+    payload: { peerEmail: string; agreedPrice: number }
+  ): Promise<ApiResponse<ExchangeConfirmation>> => {
+    const response = await api.post<ApiResponse<ExchangeConfirmation>>(
+      `/listings/${listingId}/confirm-exchange`,
+      payload
+    );
+    return response.data;
+  },
+
+  confirmExchange: async (exchangeId: string): Promise<ApiResponse<ExchangeConfirmation>> => {
+    const response = await api.patch<ApiResponse<ExchangeConfirmation>>(
+      `/listings/exchanges/${exchangeId}/confirm`
+    );
+    return response.data;
+  },
+
+  getMyExchanges: async (): Promise<ApiResponse<ExchangeConfirmation[]>> => {
+    const response = await api.get<ApiResponse<ExchangeConfirmation[]>>('/listings/exchanges/mine');
     return response.data;
   },
 };

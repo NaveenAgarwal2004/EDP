@@ -125,6 +125,12 @@ export const HomePage: React.FC = () => {
                 Rentals Only
               </Link>
               <Link
+                to="/listings?type=donate"
+                className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 font-medium transition-colors shadow-2xs"
+              >
+                Free Donations
+              </Link>
+              <Link
                 to="/demands"
                 className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-medium transition-colors shadow-2xs"
               >

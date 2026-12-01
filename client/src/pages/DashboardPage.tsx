@@ -15,9 +15,14 @@ import {
   useMarkListingStatus,
   useRenewListing,
   useDeleteListing,
+  useSavedListings,
+  useMyExchanges,
+  useConfirmExchange,
+  ListingCard,
 } from '@/features/listings';
+import { useMyRentals, RentalTransactionCard } from '@/features/rentals';
 import { useFulfillDemand, useDeleteDemand } from '@/features/demands';
-import { Button } from '@/components/ui';
+import { Button, Badge } from '@/components/ui';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import {
   BookOpen,
@@ -26,9 +31,12 @@ import {
   Sparkles,
   ShieldCheck,
   UserCog,
+  Bookmark,
+  Handshake,
+  CheckCircle2,
 } from 'lucide-react';
 
-type DashboardTab = 'listings' | 'demands' | 'stats' | 'profile';
+type DashboardTab = 'listings' | 'demands' | 'saved' | 'rentals' | 'stats' | 'profile';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -53,9 +61,16 @@ export const DashboardPage: React.FC = () => {
   const deleteListingMutation = useDeleteListing();
   const fulfillDemandMutation = useFulfillDemand();
   const deleteDemandMutation = useDeleteDemand();
+  const savedQuery = useSavedListings(Boolean(user));
+  const rentalsQuery = useMyRentals(Boolean(user));
+  const exchangesQuery = useMyExchanges(Boolean(user));
+  const confirmExchangeMutation = useConfirmExchange();
 
   const listings = listingsData?.data || [];
   const demands = demandsData?.data || [];
+  const savedListings = savedQuery.data?.data || [];
+  const rentals = rentalsQuery.data?.data || [];
+  const exchanges = exchangesQuery.data?.data || [];
 
   return (
     <PageWrapper>
@@ -143,6 +158,42 @@ export const DashboardPage: React.FC = () => {
             <span>My Book Requests</span>
             <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">
               {demands.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'saved'}
+            onClick={() => setActiveTab('saved')}
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'saved'
+                ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Bookmark className="w-4 h-4" />
+            <span>Saved Books</span>
+            <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">
+              {savedListings.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'rentals'}
+            onClick={() => setActiveTab('rentals')}
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'rentals'
+                ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Handshake className="w-4 h-4" />
+            <span>Rentals &amp; Exchanges</span>
+            <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">
+              {rentals.length + exchanges.length}
             </span>
           </button>
 
@@ -281,7 +332,157 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 3: Stats & Impact */}
+        {/* Tab 3: Saved Bookmarks */}
+        {activeTab === 'saved' && (
+          <div className="space-y-4">
+            {savedQuery.isError ? (
+              <ErrorMessage
+                message="Could not load your saved textbooks."
+                onRetry={() => savedQuery.refetch()}
+              />
+            ) : savedQuery.isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="h-64 bg-white border border-slate-200 rounded-2xl animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : savedListings.length === 0 ? (
+              <div className="text-center py-14 px-4 bg-white border border-slate-200 rounded-3xl shadow-xs space-y-3 max-w-md mx-auto">
+                <Bookmark className="w-10 h-10 text-indigo-500 mx-auto" />
+                <h3 className="text-base font-bold text-slate-900">No Saved Books Yet</h3>
+                <p className="text-xs text-slate-500">
+                  Bookmark course textbooks in the marketplace to compare options or follow up later.
+                </p>
+                <Link to="/listings">
+                  <Button variant="primary" size="sm">
+                    Browse Marketplace
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {savedListings.map((entry) => (
+                  <ListingCard
+                    key={entry.savedId}
+                    listing={entry.listing}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tab 4: Rentals & Confirmed Exchanges */}
+        {activeTab === 'rentals' && (
+          <div className="space-y-8">
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold text-slate-900">My Book Rentals</h2>
+                <span className="text-xs text-slate-500">{rentals.length} records</span>
+              </div>
+              {rentalsQuery.isError ? (
+                <ErrorMessage
+                  message="Could not load your rentals."
+                  onRetry={() => rentalsQuery.refetch()}
+                />
+              ) : rentalsQuery.isLoading ? (
+                <div className="h-32 bg-white border border-slate-200 rounded-2xl animate-pulse" />
+              ) : rentals.length === 0 ? (
+                <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                  No rental requests yet. Browse{' '}
+                  <Link to="/listings?type=rent" className="text-indigo-600 font-semibold underline">
+                    rental books
+                  </Link>{' '}
+                  to place a campus request.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {rentals.map((rental) => (
+                    <RentalTransactionCard
+                      key={rental._id}
+                      rental={rental}
+                      currentUserId={user?.id || ''}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Dual-Confirmed Sales &amp; Donations
+                </h2>
+                <span className="text-xs text-slate-500">{exchanges.length} records</span>
+              </div>
+              {exchangesQuery.isError ? (
+                <ErrorMessage
+                  message="Could not load your exchange confirmations."
+                  onRetry={() => exchangesQuery.refetch()}
+                />
+              ) : exchanges.length === 0 ? (
+                <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                  No exchange confirmations recorded yet. Sellers initiate confirmations from a
+                  listing page after peer handover.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {exchanges.map((ex) => {
+                    const isBuyer = ex.buyer?._id === user?.id || ex.buyer?.id === user?.id;
+                    const needsMyConfirm =
+                      (ex.status === 'pending_buyer' && isBuyer) ||
+                      (ex.status === 'pending_seller' && !isBuyer);
+                    return (
+                      <div
+                        key={ex._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Badge variant={ex.status === 'confirmed' ? 'success' : 'warning'}>
+                              {ex.status === 'confirmed'
+                                ? 'Dual-Confirmed'
+                                : 'Awaiting Confirmation'}
+                            </Badge>
+                            <span className="text-xs font-semibold text-slate-500 uppercase">
+                              {ex.transactionType}
+                            </span>
+                          </div>
+                          <div className="font-bold text-sm text-slate-900">
+                            {ex.listing?.title || 'Campus Book'}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            Seller: {ex.seller?.name} · Buyer: {ex.buyer?.name} · Agreed: ₹
+                            {ex.agreedPrice.toLocaleString('en-IN')}
+                            {ex.verifiedSavings > 0
+                              ? ` · Verified Savings: ₹${ex.verifiedSavings.toLocaleString('en-IN')}`
+                              : ''}
+                          </div>
+                        </div>
+                        {needsMyConfirm && (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            isLoading={confirmExchangeMutation.isPending}
+                            onClick={() => confirmExchangeMutation.mutate(ex._id)}
+                            leftIcon={<CheckCircle2 className="w-4 h-4" />}
+                          >
+                            Confirm Book Exchange
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* Tab 5: Stats & Impact */}
         {activeTab === 'stats' && <DashboardStats listings={listings} demands={demands} />}
 
         {/* Tab 4: Profile & Privacy Settings */}

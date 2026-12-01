@@ -6,6 +6,8 @@ export * from './components/ListingCard';
 export * from './components/ListingGrid';
 export * from './components/CreateListingForm';
 export * from './components/ContactSellerModal';
+export * from './components/ConfirmExchangeModal';
+export * from './components/SavedListingButton';
 export * from './components/WhatsAppShareButton';
 export * from './components/ListingStatusBadge';
 export * from './hooks/useListings';

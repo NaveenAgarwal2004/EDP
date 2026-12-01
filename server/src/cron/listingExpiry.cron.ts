@@ -2,13 +2,16 @@ import mongoose from 'mongoose';
 import cron from 'node-cron';
 import Listing from '../models/Listing.model';
 import DemandPost from '../models/DemandPost.model';
-import { sendExpiryReminder } from '../services/email.service';
+import RentalTransaction from '../models/RentalTransaction.model';
+import { sendExpiryReminder, sendRentalReminderEmail } from '../services/email.service';
 import { env } from '../config/env';
 
 export interface ExpiryJobReport {
   expiredListings: number;
   remindersSent: number;
   expiredDemands: number;
+  overdueRentals: number;
+  rentalRemindersSent: number;
 }
 
 /**
@@ -16,12 +19,14 @@ export interface ExpiryJobReport {
  * Separated into an exportable function so it can be called manually in tests or via cron.
  */
 export const runListingExpiryJob = async (): Promise<ExpiryJobReport> => {
-  console.info('🕒 [Cron] Starting listing & demand expiry maintenance check...');
+  console.info('🕒 [Cron] Starting listing, demand, and rental maintenance check...');
   const now = new Date();
 
   let expiredListings = 0;
   let remindersSent = 0;
   let expiredDemands = 0;
+  let overdueRentals = 0;
+  let rentalRemindersSent = 0;
 
   try {
     // 1. Expire overdue active listings
@@ -89,14 +94,68 @@ export const runListingExpiryJob = async (): Promise<ExpiryJobReport> => {
       );
     }
 
+    // 4. Flag active rentals past due date as overdue + send one-time reminders
+    const overdueResult = await RentalTransaction.updateMany(
+      { status: 'active', endDate: { $lt: now } },
+      { $set: { status: 'overdue' } }
+    );
+    overdueRentals = overdueResult.modifiedCount;
+
+    const twoDaysFromNow = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+    const dueRentals = await RentalTransaction.find({
+      status: { $in: ['active', 'overdue'] },
+      $or: [
+        { status: 'active', dueReminderSentAt: null, endDate: { $gt: now, $lte: twoDaysFromNow } },
+        { status: 'overdue', overdueReminderSentAt: null },
+      ],
+    })
+      .populate('listing', 'title')
+      .populate('borrower', 'name email');
+
+    const dueRemindedIds: mongoose.Types.ObjectId[] = [];
+    const overdueRemindedIds: mongoose.Types.ObjectId[] = [];
+    for (const rental of dueRentals) {
+      const borrower = rental.borrower as unknown as { name?: string; email?: string };
+      const listing = rental.listing as unknown as { title?: string };
+      if (borrower?.email && listing?.title) {
+        const isOverdue = rental.status === 'overdue';
+        sendRentalReminderEmail(
+          borrower.email,
+          borrower.name || 'Student',
+          listing.title,
+          rental.endDate,
+          isOverdue
+        );
+        if (isOverdue) {
+          overdueRemindedIds.push(rental._id);
+        } else {
+          dueRemindedIds.push(rental._id);
+        }
+        rentalRemindersSent += 1;
+      }
+    }
+
+    if (dueRemindedIds.length > 0) {
+      await RentalTransaction.updateMany(
+        { _id: { $in: dueRemindedIds } },
+        { $set: { dueReminderSentAt: now } }
+      );
+    }
+    if (overdueRemindedIds.length > 0) {
+      await RentalTransaction.updateMany(
+        { _id: { $in: overdueRemindedIds } },
+        { $set: { overdueReminderSentAt: now } }
+      );
+    }
+
     console.info(
-      `✅ [Cron] Expiry job completed: ${expiredListings} listings expired, ${expiredDemands} demands expired, ${remindersSent} reminders sent.`
+      `✅ [Cron] Maintenance completed: ${expiredListings} listings expired, ${expiredDemands} demands expired, ${overdueRentals} overdue rentals flagged, ${remindersSent + rentalRemindersSent} reminders sent.`
     );
   } catch (error) {
     console.error('❌ [Cron] Error during listing expiry job:', error);
   }
 
-  return { expiredListings, remindersSent, expiredDemands };
+  return { expiredListings, remindersSent, expiredDemands, overdueRentals, rentalRemindersSent };
 };
 
 /**
