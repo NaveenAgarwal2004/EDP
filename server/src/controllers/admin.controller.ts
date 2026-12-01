@@ -23,6 +23,12 @@ import {
   getResourceReportsAdmin,
   resolveResourceReportAdmin,
 } from '../services/resource.service';
+import {
+  getGuidesAdmin,
+  reviewGuideAdmin,
+  getGuideCorrectionsAdmin,
+  resolveGuideCorrectionAdmin,
+} from '../services/campusGuide.service';
 import { apiResponse } from '../utils/apiResponse';
 import { ApiError } from '../utils/ApiError';
 
@@ -275,4 +281,57 @@ export const resolveResourceReportAdminHandler = async (
     req.body
   );
   res.status(200).json(apiResponse(true, 'Resource copyright report resolved', resolved));
+};
+
+/**
+ * GET /api/v1/admin/campus-guide
+ */
+export const getGuidesAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const status = req.query.status as string | undefined;
+  const campus = req.query.campus as string | undefined;
+  const items = await getGuidesAdmin(status, campus);
+  res.status(200).json(apiResponse(true, 'Admin campus guides fetched', items));
+};
+
+/**
+ * PATCH /api/v1/admin/campus-guide/:id/review
+ */
+export const reviewGuideAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const updated = await reviewGuideAdmin(
+    req.params.id as string,
+    req.user.userId,
+    req.body
+  );
+  res.status(200).json(apiResponse(true, `Guide status updated to ${updated.status}`, updated));
+};
+
+/**
+ * GET /api/v1/admin/campus-guide/corrections
+ */
+export const getGuideCorrectionsAdminHandler = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const status = req.query.status as string | undefined;
+  const items = await getGuideCorrectionsAdmin(status);
+  res.status(200).json(apiResponse(true, 'Campus guide corrections fetched', items));
+};
+
+/**
+ * PATCH /api/v1/admin/campus-guide/corrections/:feedbackId/resolve
+ */
+export const resolveGuideCorrectionAdminHandler = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const resolved = await resolveGuideCorrectionAdmin(
+    req.params.feedbackId as string,
+    req.user.userId,
+    req.body
+  );
+  res.status(200).json(apiResponse(true, 'Campus guide correction resolved', resolved));
 };

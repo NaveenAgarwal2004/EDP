@@ -59,7 +59,7 @@
 ---
 
 ## Phase 6 — Campus Guide
-- [ ] **V2-601** — Implement `CampusGuideArticle`, `GuideBookmark`, `GuideFeedback` models and `/campus-guide/*` APIs with admin approval, corrections, and explicit *Student Advice* vs *Official University Policy* distinction; build UI + tests
+- [x] **V2-601** — Implement `CampusGuideArticle`, `GuideBookmark`, `GuideFeedback` models and `/campus-guide/*` APIs with admin approval, corrections, and explicit *Student Advice* vs *Official University Policy* distinction; build UI + tests
 
 ---
 

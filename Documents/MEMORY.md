@@ -65,6 +65,17 @@
   - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **5 files / 14 tests passed** (`tests/resources.security.test.ts` PDF magic bytes, raw URL hiding, Plus gating, tampered/signed download, copyright takedown + existing suites).
   - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 150 files), **5 files / 14 tests passed** (`tests/Phase5Resources.test.tsx` + updated `Phase2BrandingAndNav.test.tsx` + existing suites), `vite build` (`7.14s`, PWA `dist/sw.js`).
 
+### Phase 6 — Campus Guide (Complete & Verified)
+- **Models, Routes & Policy Distinction (`V2-601`):**
+  - Added `CampusGuideArticle.model.ts`, `GuideBookmark.model.ts`, `GuideFeedback.model.ts`, `campusGuide.schema.ts`, `campusGuide.service.ts`, `campusGuide.controller.ts`, and `campusGuide.routes.ts` mounted at `/api/v1/campus-guide`.
+  - Restricted `'official_policy'` creation exclusively to `admin` users (`403` for non-admin students attempting to spoof official policy status, plus mandatory HTTPS citation URL), placed student submissions in `'pending'` moderation review, enforced campus isolation, deduplicated helpfulness votes cleanly via partial unique index, and added factual correction submission + admin resolution (`GET /api/v1/admin/campus-guide`, `PATCH /api/v1/admin/campus-guide/:id/review`, `GET /api/v1/admin/campus-guide/corrections`, `PATCH /api/v1/admin/campus-guide/corrections/:feedbackId/resolve`).
+- **Frontend UI (`V2-601`):**
+  - Graduated `campus-guide` to active in `ecosystemModules.ts` and mounted `/campus-guide` and `/campus-guide/:id` in `Router.tsx`.
+  - Added `campusGuide.types.ts`, `features/campus-guide/` (`campusGuideApi.ts`, `useCampusGuide.ts`, `GuidanceTypeBadge.tsx`, `GuideCard.tsx`, `SubmitGuideModal.tsx`), `CampusGuidePage.tsx`, `CampusGuideDetailPage.tsx`, Dashboard **Saved Campus Guides**, and Admin **Campus Guide** moderation tab.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **6 files / 15 tests passed** (`tests/campusGuide.test.ts` official-policy `403` protection, approval, isolation, deduplicated votes, correction resolution + existing suites).
+  - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 160 files), **6 files / 16 tests passed** (`tests/Phase6CampusGuide.test.tsx` + updated `Phase2BrandingAndNav.test.tsx` + existing suites), `vite build` (`3.46s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -76,4 +87,4 @@
 ---
 
 ## Next Step
-→ Review Phase 5 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 6 — Campus Guide** (`V2-601`).
+→ Review Phase 6 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 7 — Campus Plus Membership Pilot** (`V2-701`–`V2-702`).

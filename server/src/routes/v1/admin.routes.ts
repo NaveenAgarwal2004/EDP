@@ -18,6 +18,10 @@ import {
   reviewResourceAdminHandler,
   getResourceReportsAdminHandler,
   resolveResourceReportAdminHandler,
+  getGuidesAdminHandler,
+  reviewGuideAdminHandler,
+  getGuideCorrectionsAdminHandler,
+  resolveGuideCorrectionAdminHandler,
 } from '../../controllers/admin.controller';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { requireAdmin } from '../../middleware/admin.middleware';
@@ -33,6 +37,10 @@ import {
   adminReviewResourceSchema,
   adminResolveResourceReportSchema,
 } from '../../schemas/resource.schema';
+import {
+  adminReviewGuideSchema,
+  adminResolveGuideCorrectionSchema,
+} from '../../schemas/campusGuide.schema';
 
 const router = Router();
 
@@ -89,6 +97,20 @@ router.patch(
   '/resource-reports/:id/resolve',
   validate(adminResolveResourceReportSchema),
   asyncHandler(resolveResourceReportAdminHandler)
+);
+
+// Campus Guide Moderation & Corrections
+router.get('/campus-guide', asyncHandler(getGuidesAdminHandler));
+router.patch(
+  '/campus-guide/:id/review',
+  validate(adminReviewGuideSchema),
+  asyncHandler(reviewGuideAdminHandler)
+);
+router.get('/campus-guide/corrections', asyncHandler(getGuideCorrectionsAdminHandler));
+router.patch(
+  '/campus-guide/corrections/:feedbackId/resolve',
+  validate(adminResolveGuideCorrectionSchema),
+  asyncHandler(resolveGuideCorrectionAdminHandler)
 );
 
 export default router;

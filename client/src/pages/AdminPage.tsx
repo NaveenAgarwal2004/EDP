@@ -35,6 +35,13 @@ import {
   useAdminResourceReports,
   useAdminResolveResourceReport,
 } from '@/features/resources';
+import {
+  useAdminGuides,
+  useAdminReviewGuide,
+  useAdminGuideCorrections,
+  useAdminResolveGuideCorrection,
+  GuidanceTypeBadge,
+} from '@/features/campus-guide';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Button, Input } from '@/components/ui';
 import { Spinner } from '@/components/ui/Spinner';
@@ -50,10 +57,19 @@ import {
   AlertTriangle,
   GraduationCap,
   FileText,
+  Compass,
 } from 'lucide-react';
 import { CAMPUSES } from '@/utils/constants';
 
-type AdminTab = 'users' | 'listings' | 'demands' | 'reports' | 'rentals' | 'mentors' | 'resources';
+type AdminTab =
+  | 'users'
+  | 'listings'
+  | 'demands'
+  | 'reports'
+  | 'rentals'
+  | 'mentors'
+  | 'resources'
+  | 'campus-guide';
 
 export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('reports');
@@ -90,6 +106,10 @@ export const AdminPage: React.FC = () => {
     campus: campusFilter || undefined,
   });
   const resourceReportsQuery = useAdminResourceReports(activeTab === 'resources');
+  const adminGuidesQuery = useAdminGuides(activeTab === 'campus-guide', {
+    campus: campusFilter || undefined,
+  });
+  const guideCorrectionsQuery = useAdminGuideCorrections(activeTab === 'campus-guide');
 
   const toggleActiveMutation = useToggleUserActive();
   const toggleVerifiedMutation = useToggleUserVerified();
@@ -100,6 +120,8 @@ export const AdminPage: React.FC = () => {
   const resolveSessionMutation = useAdminResolveSession();
   const reviewResourceMutation = useAdminReviewResource();
   const resolveResourceReportMutation = useAdminResolveResourceReport();
+  const reviewGuideMutation = useAdminReviewGuide();
+  const resolveGuideCorrectionMutation = useAdminResolveGuideCorrection();
 
   const showNotification = (type: 'success' | 'error', text: string) => {
     setActionMessage({ type, text });
@@ -130,9 +152,14 @@ export const AdminPage: React.FC = () => {
       ? mentorsQuery.isLoading || adminSessionsQuery.isLoading
       : activeTab === 'resources'
       ? adminResourcesQuery.isLoading || resourceReportsQuery.isLoading
+      : activeTab === 'campus-guide'
+      ? adminGuidesQuery.isLoading || guideCorrectionsQuery.isLoading
       : paginatedQuery.isLoading || paginatedQuery.isFetching;
   const pagination =
-    activeTab === 'rentals' || activeTab === 'mentors' || activeTab === 'resources'
+    activeTab === 'rentals' ||
+    activeTab === 'mentors' ||
+    activeTab === 'resources' ||
+    activeTab === 'campus-guide'
       ? undefined
       : paginatedQuery.data?.data?.pagination;
   const totalPages = pagination?.totalPages || 1;
@@ -143,6 +170,8 @@ export const AdminPage: React.FC = () => {
       ? mentorsQuery.data?.data?.length || 0
       : activeTab === 'resources'
       ? adminResourcesQuery.data?.data?.length || 0
+      : activeTab === 'campus-guide'
+      ? adminGuidesQuery.data?.data?.length || 0
       : pagination?.total || 0;
 
   const reports = reportsQuery.data?.data?.items || [];
@@ -154,6 +183,8 @@ export const AdminPage: React.FC = () => {
   const adminSessions = adminSessionsQuery.data?.data || [];
   const adminResources = adminResourcesQuery.data?.data || [];
   const resourceReports = resourceReportsQuery.data?.data || [];
+  const adminGuides = adminGuidesQuery.data?.data || [];
+  const guideCorrections = guideCorrectionsQuery.data?.data || [];
 
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
 
@@ -244,6 +275,9 @@ export const AdminPage: React.FC = () => {
                 } else if (activeTab === 'resources') {
                   adminResourcesQuery.refetch();
                   resourceReportsQuery.refetch();
+                } else if (activeTab === 'campus-guide') {
+                  adminGuidesQuery.refetch();
+                  guideCorrectionsQuery.refetch();
                 } else {
                   paginatedQuery.refetch();
                 }
@@ -381,6 +415,19 @@ export const AdminPage: React.FC = () => {
             <FileText className="w-4 h-4" />
             Resources &amp; Copyright
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('campus-guide')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'campus-guide'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Compass className="w-4 h-4" />
+            Campus Guide
+          </button>
         </div>
 
         {/* Filters & Search Toolbar */}
@@ -429,6 +476,8 @@ export const AdminPage: React.FC = () => {
           ? mentorsQuery.isError || adminSessionsQuery.isError
           : activeTab === 'resources'
           ? adminResourcesQuery.isError || resourceReportsQuery.isError
+          : activeTab === 'campus-guide'
+          ? adminGuidesQuery.isError || guideCorrectionsQuery.isError
           : paginatedQuery.isError) ? (
           <ErrorMessage
             message="Failed to load administrative records from server."
@@ -441,6 +490,9 @@ export const AdminPage: React.FC = () => {
               } else if (activeTab === 'resources') {
                 adminResourcesQuery.refetch();
                 resourceReportsQuery.refetch();
+              } else if (activeTab === 'campus-guide') {
+                adminGuidesQuery.refetch();
+                guideCorrectionsQuery.refetch();
               } else {
                 paginatedQuery.refetch();
               }
@@ -861,6 +913,135 @@ export const AdminPage: React.FC = () => {
                                   resolutionNote: 'Reviewed and dismissed',
                                 });
                                 showNotification('success', 'Report dismissed.');
+                              }}
+                            >
+                              Dismiss
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'campus-guide' && (
+              <div className="space-y-8">
+                <section className="space-y-3">
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500">
+                    Campus Guide Submissions ({adminGuides.length})
+                  </h2>
+                  {adminGuides.length === 0 ? (
+                    <div className="p-6 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                      No Campus Guide entries submitted yet.
+                    </div>
+                  ) : (
+                    adminGuides.map((g) => (
+                      <div
+                        key={g._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <GuidanceTypeBadge type={g.guidanceType} />
+                            <span className="px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 uppercase text-[10px]">
+                              {g.status}
+                            </span>
+                            <span className="text-slate-500">{g.campus}</span>
+                          </div>
+                          <div className="font-bold text-sm text-slate-900">{g.title}</div>
+                          <p className="text-slate-600">{g.summary}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2 shrink-0">
+                          {g.status !== 'approved' && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              isLoading={reviewGuideMutation.isPending}
+                              onClick={async () => {
+                                await reviewGuideMutation.mutateAsync({
+                                  id: g._id,
+                                  status: 'approved',
+                                });
+                                showNotification('success', 'Campus guide approved.');
+                              }}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          {g.status === 'pending' && (
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              isLoading={reviewGuideMutation.isPending}
+                              onClick={async () => {
+                                await reviewGuideMutation.mutateAsync({
+                                  id: g._id,
+                                  status: 'rejected',
+                                  moderationNote: 'Does not meet Campus Guide guidelines',
+                                });
+                                showNotification('success', 'Campus guide rejected.');
+                              }}
+                            >
+                              Reject
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500">
+                    Correction Suggestions ({guideCorrections.length})
+                  </h2>
+                  {guideCorrections.length === 0 ? (
+                    <div className="p-6 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                      No correction requests open.
+                    </div>
+                  ) : (
+                    guideCorrections.map((c) => (
+                      <div
+                        key={c._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="font-bold text-sm text-slate-900">
+                            {c.article?.title || 'Guide Article'}
+                          </div>
+                          <p className="text-slate-600">{c.correctionNote}</p>
+                          <div className="text-slate-400">Status: {c.correctionStatus}</div>
+                        </div>
+                        {c.correctionStatus === 'pending' && (
+                          <div className="flex gap-2 shrink-0">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              isLoading={resolveGuideCorrectionMutation.isPending}
+                              onClick={async () => {
+                                await resolveGuideCorrectionMutation.mutateAsync({
+                                  feedbackId: c._id,
+                                  status: 'applied',
+                                  resolutionNote: 'Correction verified and logged',
+                                });
+                                showNotification('success', 'Correction marked applied.');
+                              }}
+                            >
+                              Mark Applied
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              isLoading={resolveGuideCorrectionMutation.isPending}
+                              onClick={async () => {
+                                await resolveGuideCorrectionMutation.mutateAsync({
+                                  feedbackId: c._id,
+                                  status: 'dismissed',
+                                  resolutionNote: 'Reviewed and dismissed',
+                                });
+                                showNotification('success', 'Correction dismissed.');
                               }}
                             >
                               Dismiss

@@ -109,8 +109,7 @@ export const ECOSYSTEM_MODULES: readonly EcosystemModule[] = [
     label: 'Campus Guide',
     shortLabel: 'Guide',
     path: '/campus-guide',
-    status: 'coming_soon',
-    plannedPhase: 'Phase 6',
+    status: 'active',
     summary:
       'University-specific orientation, labs, clubs, semester tips, and placement prep guides.',
     plannedHighlights: [

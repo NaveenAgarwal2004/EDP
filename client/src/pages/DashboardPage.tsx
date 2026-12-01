@@ -32,6 +32,7 @@ import {
   useMyResources,
   ResourceCard,
 } from '@/features/resources';
+import { useSavedGuides, GuideCard } from '@/features/campus-guide';
 import { useFulfillDemand, useDeleteDemand } from '@/features/demands';
 import { Button, Badge } from '@/components/ui';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -88,6 +89,7 @@ export const DashboardPage: React.FC = () => {
   const sessionsQuery = useMySessions(Boolean(user));
   const savedResourcesQuery = useSavedResources(Boolean(user));
   const myResourcesQuery = useMyResources(Boolean(user));
+  const savedGuidesQuery = useSavedGuides(Boolean(user));
 
   const listings = listingsData?.data || [];
   const demands = demandsData?.data || [];
@@ -98,6 +100,7 @@ export const DashboardPage: React.FC = () => {
   const sessions = sessionsQuery.data?.data || [];
   const savedResources = savedResourcesQuery.data?.data || [];
   const myResources = myResourcesQuery.data?.data || [];
+  const savedGuides = savedGuidesQuery.data?.data || [];
 
   return (
     <PageWrapper>
@@ -473,6 +476,25 @@ export const DashboardPage: React.FC = () => {
                           {res.status}
                         </Badge>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="space-y-3">
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Saved Campus Guides ({savedGuides.length})
+                </h2>
+                {savedGuides.length === 0 ? (
+                  <div className="p-6 bg-white border border-slate-200 rounded-2xl text-xs text-slate-500">
+                    No saved campus guides yet.{' '}
+                    <Link to="/campus-guide" className="text-indigo-600 font-semibold underline">
+                      Explore Campus Guide
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {savedGuides.map((item) => (
+                      <GuideCard key={item.bookmarkId} article={item.article} />
                     ))}
                   </div>
                 )}

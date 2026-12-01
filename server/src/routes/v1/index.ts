@@ -11,6 +11,7 @@ import rentalRoutes from './rental.routes';
 import mentorRoutes from './mentor.routes';
 import sessionRoutes from './session.routes';
 import resourceRoutes from './resource.routes';
+import campusGuideRoutes from './campusGuide.routes';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/rentals', rentalRoutes);
 router.use('/mentors', mentorRoutes);
 router.use('/sessions', sessionRoutes);
 router.use('/resources', resourceRoutes);
+router.use('/campus-guide', campusGuideRoutes);
 
 export default router;
