@@ -7,6 +7,8 @@ import { listingsApi, type BookMetadata } from '@/features/listings/services/lis
 import { Input, Select, Button } from '@/components/ui';
 import { IsbnLookupInput } from './IsbnLookupInput';
 import { ImageUpload } from './ImageUpload';
+import { AiListingAssistPanel } from '@/features/ai';
+import type { ListingAssistSuggestion } from '@/types/ai.types';
 import { BookOpen, MapPin, Tag, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 
@@ -96,6 +98,28 @@ export const CreateListingForm: React.FC = () => {
         <IsbnLookupInput onBookFound={handleBookFound} />
         <input type="hidden" {...register('isbn')} />
       </div>
+
+      {/* Selective AI / Deterministic Listing Helper (User Confirmation Required) */}
+      <AiListingAssistPanel
+        currentTitle={getValues('title')}
+        currentIsbn={getValues('isbn')}
+        currentCondition={getValues('condition')}
+        currentMrp={getValues('referenceMrp')}
+        onApplyConfirmed={(draft: ListingAssistSuggestion) => {
+          if (draft.title) setValue('title', draft.title);
+          if (draft.author) setValue('author', draft.author);
+          if (draft.edition) setValue('edition', draft.edition);
+          if (draft.courseCode) setValue('courseCode', draft.courseCode);
+          if (draft.isbn) setValue('isbn', draft.isbn);
+          if (
+            selectedType !== 'donate' &&
+            typeof draft.suggestedPriceInr === 'number' &&
+            draft.suggestedPriceInr > 0
+          ) {
+            setValue('price', draft.suggestedPriceInr);
+          }
+        }}
+      />
 
       {/* Core Book Details */}
       <div className="space-y-4">

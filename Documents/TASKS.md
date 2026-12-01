@@ -70,7 +70,7 @@
 ---
 
 ## Phase 8 — Selective AI (Optional with Deterministic Fallbacks)
-- [ ] **V2-801** — Build `server/src/integrations/ai/` adapter with rate limiting, caching, PII stripping, user confirmation UI, and non-AI deterministic fallbacks for photo recognition, listing assistance, and matching
+- [x] **V2-801** — Build `server/src/integrations/ai/` adapter with rate limiting, caching, PII stripping, user confirmation UI, and non-AI deterministic fallbacks for photo recognition, listing assistance, and matching
 
 ---
 

@@ -57,6 +57,20 @@ export const uploadLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Selective AI Assist
+export const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  skip: shouldSkipLimiter,
+  message: {
+    success: false,
+    message: 'Too many AI assistant requests. Deterministic search and forms still work without limits.',
+    data: null,
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // General API limiter
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

@@ -42,6 +42,11 @@ const envSchema = z.object({
 
   // Open Library
   OPEN_LIBRARY_BASE_URL: z.string().default('https://openlibrary.org/api/books'),
+
+  // Selective AI (Optional — deterministic fallbacks operate with zero keys)
+  AI_ENABLED: z.string().default('false'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-2.0-flash-lite'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -7,6 +7,7 @@ import { ListingGrid } from '@/features/listings/components/ListingGrid';
 import { SearchBar } from '@/features/search/components/SearchBar';
 import { FilterPanel } from '@/features/search/components/FilterPanel';
 import { useSearch } from '@/features/search/hooks/useSearch';
+import { AiSearchAssistBar } from '@/features/ai';
 import { Button } from '@/components/ui';
 import { MetaTags } from '@/components/common/MetaTags';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -77,11 +78,16 @@ export const ListingsPage: React.FC = () => {
         </div>
 
         {/* Search Input Bar */}
-        <div className="w-full">
+        <div className="w-full space-y-2">
           <SearchBar
             value={query}
             onSearch={setQuery}
             placeholder="Search by title, author, course code (CS301), or ISBN..."
+          />
+          <AiSearchAssistBar
+            query={query}
+            onApplyKeyword={(kw) => setQuery(kw)}
+            onApplyCourseCode={(code) => setFilter('courseCode', code)}
           />
         </div>
 

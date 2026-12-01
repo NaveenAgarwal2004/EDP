@@ -85,6 +85,15 @@
   - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **7 files / 16 tests passed** (`tests/subscriptions.test.ts` verifying plan gating, Plus resource `403`->`200`, concurrent atomic 1-credit deduction `[201, 403]`, refund on session decline, expiry enforcement, and admin revoke + existing suites).
   - `client`: `npx tsc --noEmit; npm run lint; npm test; npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 166 files), **7 files / 18 tests passed** (`tests/Phase7Subscriptions.test.tsx` + updated `Phase2BrandingAndNav.test.tsx` + existing suites), `vite build` (`11.07s`, PWA `dist/sw.js`).
 
+### Phase 8 — Selective AI (`V2-801`)
+- **Completed:**
+  - Server integrations: `server/src/integrations/ai/` (`ai.types.ts`, `piiStripper.ts`, `aiCache.ts`, `deterministicFallback.ts`, `gemini.adapter.ts`, `index.ts`), optional `AI_ENABLED`/`GEMINI_API_KEY`/`GEMINI_MODEL` in `env.ts` & `.env.example`, and `aiLimiter` in `rateLimiter.ts`.
+  - Services & endpoints: `ai.schema.ts`, `ai.service.ts`, `ai.controller.ts`, `ai.routes.ts` exposing `/api/v1/ai/listing-assist`, `/api/v1/ai/search-assist`, and `/api/v1/ai/mentor-assist` (zero moderation, trust, dispute, or payment automation; seamless offline/fallback execution).
+  - Client UI: `client/src/types/ai.types.ts`, `client/src/features/ai/` (`aiApi.ts`, `useAiAssist.ts`, `AiListingAssistPanel.tsx`, `AiSearchAssistBar.tsx`) wired into `CreateListingForm.tsx` and `ListingsPage.tsx` with explicit `Apply Draft` confirmation gate.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **8 files / 18 tests passed** (`tests/ai.test.ts` verifying PII scrubbing prior to adapter forwarding, offline deterministic fallbacks, TTL caching, auth/validation + existing suites).
+  - `client`: `npx tsc --noEmit; npm run lint; npm test; npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 173 files), **8 files / 19 tests passed** (`tests/Phase8AiAssist.test.tsx` confirming form inputs stay empty until explicit `Apply Draft` confirmation + existing suites), `vite build` (`8.83s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -96,4 +105,4 @@
 ---
 
 ## Next Step
-→ Review Phase 7 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 8 — Selective AI** (`V2-801`).
+→ Review Phase 8 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 9 — Unified Dashboard & Notifications** (`V2-901`).
