@@ -1,263 +1,88 @@
 # Product Requirements Document
-## CampusBookExchange
+## CampusBookExchange (V1 Baseline → V2 Ecosystem)
+**Tagline:** *Beyond books. Beyond semesters.*
 
 ---
 
-## Product
-**CampusBookExchange** — A campus-verified peer-to-peer textbook exchange platform.
-Students list, find, and exchange textbooks within their campus community — saving money, reducing waste, and building a trusted local marketplace.
+## Product Vision
+**CampusBookExchange** is a campus-verified academic ecosystem for textbook exchange, academic resources, senior-junior mentorship, and university-specific guidance. Students arrive for affordable semester textbooks, stay for academic support, and may optionally subscribe to curated value-added tiers once pilot supply and willingness-to-pay are validated.
+
+> **Evidence Rule:** All prices, targets, unit economics, and timelines below are **hypotheses** unless explicitly marked as verified. Do not represent projections as actual traction.
 
 ---
 
 ## Problem
-College students (starting with JECRC University, Jaipur — built to expand) face a recurring, painful problem:
-- New textbooks cost ₹3,000–₹8,000/year per student
-- Used copies save 40–60% but no organized, trusted, campus-specific channel exists
-- WhatsApp groups and informal trades are fragmented — no search, no trust, no structure
-- Senior students have books sitting unused that juniors desperately need
-- The problem repeats every semester, every year, at every campus in India
-
-India has **4.5 crore higher-education students**. This is not a niche problem.
+College students (starting at **JECRC University, Jaipur**, verified via `@jecrcu.edu.in`) face recurring academic friction every semester:
+- New textbooks cost ₹3,000–₹8,000/year per student, with short single-semester utilization.
+- Commercial secondhand channels take steep margins; online retail adds delivery delays.
+- WhatsApp groups are fragmented — no structured search, no course-code filtering, no verified campus trust, and no rental/mentorship lifecycle.
+- Juniors lack reliable access to seniors' notes, syllabus strategies, and peer mentorship inside their own campus.
 
 ---
 
-## Our Differentiation
+## Release Strategy & Priorities
 
-| Feature | Us | CampusXchange | ClgKart | BookBazaar |
-|---|---|---|---|---|
-| Campus-verified only | ✅ (email + OTP) | ✅ | ✅ | ❌ (open) |
-| Course code search | ✅ | ❌ | ❌ | ❌ |
-| Demand board (request a book) | ✅ | ❌ | ❌ | ❌ |
-| WhatsApp share per listing | ✅ | ❌ | ❌ | ❌ |
-| Multi-campus ready | ✅ (v1 architecture) | Limited | Limited | ✅ |
-| Email notifications | ✅ | ❌ | ❌ | ❌ |
-| PWA (installable) | ✅ | ❌ | ❌ | ❌ |
-| Built by a classmate, trusted locally | ✅ | ❌ | ❌ | ❌ |
-| Listing auto-expiry (fresh feed) | ✅ | ❌ | ❌ | ❌ |
-| Commission | 0% | 0% | 0% | 0% |
-
-**Core advantage:** We are the only platform built for *one specific campus community*, verified, and with demand-side matching (not just supply listings). Trust is local.
+| Release | Focus | Scope | Status |
+|---|---|---|---|
+| **V1 Core (Existing)** | Acquisition Engine | Auth/OTP, Buy/Sell/Rent Listings, ISBN auto-fill, Search, Demand Board, User Dashboard, Admin Panel, PWA | Implemented *(hardening in Phase 1)* |
+| **V2.0 Marketplace+** | Core Stabilization & Rentals | `@jecrcu.edu.in` verification, profiles & privacy controls, UI/UX branding, bookmarks, donations, Demand matching, full atomic Rental lifecycle, confirmed exchange tracking | Phase 1–3 *(Proposed)* |
+| **V2.1 Peer Learning** | Engagement & Utility | Senior-junior Mentorship Hub, Academic Resource Library (gated downloads + copyright moderation), Campus Guide, Unified Dashboard, Extended Admin | Phase 4–6, 9–10 *(Proposed)* |
+| **V2.2 Campus Plus** | Membership Pilot | Plan comparison, server-side entitlements, atomic session credits, admin-granted audited pilot access (no live payments in pilot) | Phase 7 *(Proposed)* |
+| **V3.0 Expansion** | Commercial & Scale | Validated payment gateway integration, optional Selective AI (with deterministic fallbacks), multi-campus UI expansion | Phase 8 / Post-Pilot *(Proposed)* |
 
 ---
 
 ## Target Users
-
-### Primary: Seeker (Buyer / Renter)
-Cost-conscious UG/PG student who needs a specific edition for an ongoing course. Wants to find it fast, verify it's the right edition, and meet someone on campus today.
-
-### Secondary: Lister (Seller / Lender)
-Senior student or graduate with 5–10 books they no longer need. Wants to recover some cost with zero hassle — just list and respond when someone pings.
-
-### Growth Target: Department Coordinators / Librarians
-Faculty or student council reps who endorse the platform for their batch — this is how we grow virally within a campus.
+1. **Seeker (Buyer / Renter / Mentee):** Needs the right syllabus book, notes, or senior guidance quickly from a verified campus peer.
+2. **Lister (Seller / Lender / Contributor):** Senior student passing down textbooks, rentals, original notes, and campus insights.
+3. **Mentor (Verified Senior Opt-In):** Verified student approved by admin to offer structured academic/career guidance sessions (distinct from `student`/`admin` role).
+4. **Campus Moderator / Admin:** Approves mentors, reviews reports/copyright takedowns, resolves rental/session disputes, and oversees campus-scoped operations.
 
 ---
 
-## Business Model Roadmap
+## Functional Scope (V1 Implemented + V2 Planned)
 
-### Phase 1 — Free (Months 1–3, MVP)
-Zero revenue. Build trust, GMV, and listings. Every exchange completed = data point proving value.
-Goal: 500 users, 1,000 listings, ₹5L in textbook value exchanged.
+### 1. Authentication, Profiles & Trust (Phase 1)
+- Confirmed student email suffix `@jecrcu.edu.in` (exact domain matching via env config). OTP proves inbox access, not official enrollment.
+- Password hashing (bcrypt, 12 rounds), hashed 6-digit OTP (10 min expiry, 3 resends/hr), hashed password reset token (30 min expiry).
+- Server-side session revocation on password reset (`passwordChangedAt`) and suspension denial (`isActive: false`, `isDeleted: true`).
+- Optional backward-compatible profile fields: `school`, `course`, `semester`, `batch`, `specialization`, `skills`, `interests`, `bio`, `avatarUrl`, `mentorshipPreference`, `profileVisibility`, `showPhone`, `showEmail`.
+- Privacy controls and soft-delete/anonymized account deletion with documented retention.
 
-### Phase 2 — Featured Listings (Months 4–6)
-Listers can pay ₹20–49 to pin their listing to the top for 7 days. This is the least friction monetization — only engages listers who are serious. Target: ₹5,000–₹10,000/month at 100 featured listings.
+### 2. Marketplace V2 & Rentals (Phase 3)
+- Preserve buy/sell/rent listings, ISBN lookup (Open Library + manual fallback), up to 3 Cloudinary photos, course/semester/condition filters, WhatsApp/email contact, and reporting.
+- Add **donation** listings (`type: 'donate'`), user **bookmarks** (`SavedListing`), deterministic Demand Board matching, and verified-reference price comparisons.
+- Full rental lifecycle: `requested → accepted → terms_agreed → handover_confirmed → active → returned → completed` (plus `rejected`, `cancelled`, `overdue`, `disputed`), with atomic concurrency controls preventing overlapping accepted rentals. Deposits/payment collection remain outside initial release.
+- Track completed exchanges and savings **only after dual-party confirmation** (`ExchangeConfirmation`) — never equate contact clicks with completed exchanges.
 
-### Phase 3 — Institutional License (Month 6+)
-Sell a dashboard to college administrations: student book data, savings reports, library coordination. Pilot with 2–3 Jaipur colleges at ₹2,000–₹5,000/month per campus. This is the real business.
+### 3. Senior-Junior Mentorship Hub (Phase 4)
+- Categories: academic guidance, technical skills, exam preparation, campus experience, career and project guidance.
+- Verified students opt in (`MentorProfile`, `MentorAvailability`), require admin approval, and manage availability.
+- Session states: `requested → accepted → completed` (plus `declined`, `cancelled`, `no-show`, `disputed`), with actor-specific transitions, concurrent slot protection, post-completion reviews, reporting, and free consenting-mentor pilot before paid sessions.
 
-### Phase 4 — Publisher / Distributor Partnerships
-Partner with publishers (Pearson, S. Chand, etc.) to list "authorized used book" channels. Revenue share on resale GMV. This only makes sense at scale (10+ campuses).
+### 4. Academic Resource Library (Phase 5)
+- Categories: original notes, study guides, authorized practice questions, programming examples, roadmaps, project resources, references, senior insights.
+- Authorized PDFs/links with campus/course/semester/subject/access-level/attribution metadata.
+- Server-gated downloads (protected storage or expiring URLs for restricted/premium resources), magic-byte file signature checks, and copyright report/takedown workflow. Zero pirated scans or confidential exams.
 
----
+### 5. Campus Guide (Phase 6)
+- Campus orientation, semester preparation, subject strategies, clubs, facilities, internship/placement prep, senior experiences, and FAQs.
+- Submissions, categories, search, admin approval, bookmarks, helpfulness feedback, corrections, and clear separation between **personal student advice** and **official university policy**.
 
-## Core Features
+### 6. Campus Plus Membership Pilot (Phase 7)
+- **Campus Free (₹0):** Ordinary marketplace listings, Demand Board, rental requests, basic resources, mentor discovery, general campus guidance.
+- **Campus Plus (Illustrative ₹49/month — unvalidated hypothesis):** Limited 1-to-1 session credits, curated resources, exclusive senior insights/guides, peer-led group sessions.
+- Server-side entitlements, expiry, atomic `SessionCreditLedger`, and admin-granted audited pilot access. **No real payments during pilot; never promise unlimited mentoring.**
 
-1. **User Authentication** — Email OTP verification + campus domain check + JWT sessions
-2. **Password Reset** — Forgot password → email link → reset
-3. **Book Listing** — Form with ISBN auto-fill, course code tag, condition, type, price, up to 3 photos
-4. **Demand Board** — Post "I'm looking for X book for Y course" — shows demand to listers
-5. **Search & Browse** — Text search by title/author/ISBN/course code; filters; sort
-6. **Listing Detail** — Full info + WhatsApp/email contact + share button + OG meta preview
-7. **Email Notifications** — Lister gets email when someone views contact info for their listing
-8. **Dashboard** — Manage own listings and demand requests; stats
-9. **Social Proof Counter** — Live stats on homepage: students, books, value exchanged
-10. **Admin Panel** — Manage users/listings/reports; manually verify edge cases
-11. **PWA** — Installable on phone home screen
-
----
-
-## MVP (Must-Have for Launch)
-
-### Authentication & Trust
-- [ ] Signup: campus email domain check + OTP email verification (6-digit, expires 10 min)
-- [ ] Login: email + password → JWT
-- [ ] Forgot password → email reset link (expires 30 min)
-- [ ] Protected routes (dashboard, listing contact, demand post)
-- [ ] Campus field on user profile (single campus for now: "JECRC University")
-
-### Listings
-- [ ] Create listing: title, author, ISBN, edition, **course code + semester**, condition, type, price, location, up to 3 photos
-- [ ] ISBN → auto-fill title/author/cover via Open Library API
-- [ ] Upload up to 3 photos (Cloudinary)
-- [ ] Auto-expire listings after **60 days** (cron job); email reminder at day 45
-- [ ] View all active listings — paginated, filtered by campus
-- [ ] Listing detail with full info + contact (gated to logged-in users)
-- [ ] Owner can edit, mark sold, renew (reset 60-day clock), delete (soft delete)
-- [ ] **WhatsApp share button** on listing cards and detail page
-- [ ] **OG meta tags** on listing detail page (og:title, og:image, og:description) for WhatsApp preview
-
-### Demand Board
-- [ ] Student posts "I need: [book title / course code / semester]" (simple form)
-- [ ] Demand posts visible to all campus users
-- [ ] Lister can click "I have this" on a demand post → opens WhatsApp to demander
-- [ ] Demand posts auto-expire after 30 days
-
-### Email Notifications
-- [ ] OTP email on signup
-- [ ] Password reset email
-- [ ] "Someone is interested in your listing [title]" — email to lister when contact info is viewed
-- [ ] "Your listing expires in 15 days" — renewal reminder email
-
-### Dashboard
-- [ ] My Listings: title, status badge, views count, contacts count, expiry date, actions
-- [ ] My Demand Posts: with "someone responded" indicator
-- [ ] Simple stats: books listed, books exchanged (self-reported), estimated savings
-
-### Social Proof (Homepage)
-- [ ] Live counters: "X students joined · Y books listed · ₹Z worth of books exchanged"
-- [ ] Counter data stored in a `PlatformStats` document in MongoDB, updated on key events
-
-### Admin
-- [ ] View/search/filter all users and listings
-- [ ] Force-remove any listing or demand post
-- [ ] View all reports, resolve them
-- [ ] Manually toggle user verification if OTP fails
+### 7. Selective AI, Unified Dashboard & Admin (Phases 8–10)
+- **Selective AI (Optional):** Photo book recognition, listing assistance, and deterministic-first demand/listing matching; provider-independent interface, PII minimization, explicit user confirmation, manual fallbacks, and zero automated moderation/trust/payment decisions.
+- **Unified Dashboard:** Consolidated view for listings, demands, saved listings, rentals, mentorship sessions, saved resources, Campus Plus membership/credits, notifications, and privacy settings.
+- **Admin Console:** Incremental moderation across users, marketplace, rental disputes, mentor approvals, session reports, resource copyright takedowns, Campus Guide approvals, audited pilot grants, and audit logs.
 
 ---
 
-## Data Model (High Level)
-
-### User
-| Field | Type | Notes |
-|---|---|---|
-| `name` | String | Required |
-| `email` | String | Unique; campus domain validated |
-| `passwordHash` | String | bcrypt |
-| `phone` | String | Optional; visible only on listing detail to auth users |
-| `campus` | String | e.g. "JECRC University" — **required from day 1** |
-| `section` | String | Department/batch |
-| `role` | Enum | `student` / `admin` |
-| `isEmailVerified` | Boolean | Must be true to list or contact |
-| `emailVerifyOtp` | String | Hashed OTP (cleared after use) |
-| `emailVerifyOtpExpiry` | Date | |
-| `passwordResetToken` | String | Hashed token |
-| `passwordResetExpiry` | Date | |
-| `referredBy` | ObjectId → User | Optional; who invited them |
-| `isActive` | Boolean | Admin can deactivate |
-
-### Listing
-| Field | Type | Notes |
-|---|---|---|
-| `lister` | ObjectId → User | |
-| `campus` | String | Copied from lister.campus — **indexed** |
-| `title` | String | Required |
-| `author` | String | Required |
-| `isbn` | String | Optional |
-| `edition` | String | |
-| `courseCode` | String | e.g. "CS301" — for course-based search |
-| `semester` | String | e.g. "3rd Semester" |
-| `condition` | Enum | `New` / `Good` / `Acceptable` |
-| `type` | Enum | `sell` / `rent` |
-| `price` | Number | ₹ |
-| `location` | String | e.g. "Library Block" |
-| `images` | String[] | Up to 3 Cloudinary URLs |
-| `status` | Enum | `active` / `booked` / `sold` / `expired` |
-| `viewCount` | Number | Times listing detail was viewed |
-| `contactCount` | Number | Times contact info was accessed |
-| `expiresAt` | Date | postedDate + 60 days |
-| `isDeleted` | Boolean | Soft delete — never hard delete |
-| `isFeatured` | Boolean | Phase 2 monetization flag |
-| `postedDate` | Date | Auto |
-
-### DemandPost
-| Field | Type | Notes |
-|---|---|---|
-| `requester` | ObjectId → User | |
-| `campus` | String | |
-| `bookTitle` | String | What they need |
-| `courseCode` | String | Optional |
-| `semester` | String | Optional |
-| `maxBudget` | Number | ₹ — what they're willing to pay |
-| `status` | Enum | `open` / `fulfilled` |
-| `isDeleted` | Boolean | |
-| `expiresAt` | Date | 30 days from creation |
-
-### PlatformStats (singleton document)
-| Field | Type | Notes |
-|---|---|---|
-| `totalUsers` | Number | Increment on signup |
-| `totalListings` | Number | Increment on listing create |
-| `totalExchanges` | Number | Increment when lister marks sold |
-| `estimatedSavings` | Number | ₹ — calculated from avg savings % |
-
-### Report
-| Field | Type | Notes |
-|---|---|---|
-| `reporter` | ObjectId → User | |
-| `targetType` | Enum | `listing` / `demand` / `user` |
-| `targetId` | ObjectId | |
-| `reason` | String | |
-| `status` | Enum | `pending` / `resolved` |
-
----
-
-## Out of Scope (Current Phase)
-- In-app real-time chat
-- Integrated UPI/payment processing
-- Native mobile app (iOS/Android) — PWA covers this for now
-- AI price suggestions
-- Ratings & reviews (Phase 2)
-- Automated content moderation (Phase 2)
-- Referral rewards with real money (Phase 2)
-- Multi-campus within a single deployment (Phase 2 — architecture ready, UI not)
-- Semantic / vector search
-
----
-
-## Success Metrics
-
-### Month 1 (JECRC pilot)
-- 100 registered + verified students
-- 50 active listings
-- 20 demand posts
-- 15 completed exchanges (lister marks sold)
-- Share rate: at least 30% of listing views come from a shared WhatsApp link
-
-### Month 3
-- 300 users, 200 listings, 100 exchanges
-- ₹1L+ in estimated savings generated
-- NPS survey: ≥ 40 score from post-exchange survey
-
-### Month 6 (2nd campus)
-- Expand to 1 more Jaipur campus
-- 1,000 total users
-- First ₹5,000 revenue from featured listings
-
-### What We Track From Day 1
-- Listing creation rate (daily)
-- Listing match rate: % of active listings that receive a contact
-- Match-to-exchange conversion: % of contacts that complete (self-reported)
-- Share count per listing (WhatsApp link clicks via GA event)
-- Email notification click-through rate (did the lister respond?)
-- Demand post fulfillment rate
-- User retention: % of month-1 users active in month-2
-
----
-
-## Non-Functional Requirements
-- Mobile-first: optimized for 375px; installable as PWA
-- Page load < 2s on 4G
-- Listing detail pages indexed by search engines (SSR meta tags)
-- JWT validated server-side on every protected request
-- Soft delete on all content — nothing permanently lost
-- Multi-campus ready: all listings and queries scoped by `campus` field
+## Out of Scope (Current V2 Pilot)
+- Live UPI / payment gateway processing (deferred until pilot validation and compliance review)
+- Automated AI moderation sanctions or dispute adjudication
+- Real-time in-app WebSocket chat (WhatsApp/email + in-app notifications cover coordination)
+- Native iOS/Android binaries (covered by installable PWA)

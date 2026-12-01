@@ -63,8 +63,8 @@ export const SignupForm: React.FC = () => {
       <Input
         label="Campus Email Address"
         type="email"
-        placeholder="e.g. rahul.sharma@jecrc.ac.in"
-        helperText="Must be your college-issued email (.ac.in or .edu.in)"
+        placeholder="e.g. rahul.sharma@jecrcu.edu.in"
+        helperText="Requires your @jecrcu.edu.in email. Verification confirms inbox access."
         leftIcon={<Mail className="w-4 h-4" />}
         error={errors.email?.message}
         {...register('email')}
@@ -92,7 +92,7 @@ export const SignupForm: React.FC = () => {
 
         <Input
           label="Branch / Section (Optional)"
-          placeholder="e.g. CSE-A 3rd Year"
+          placeholder="e.g. MCA-E1"
           leftIcon={<GraduationCap className="w-4 h-4" />}
           error={errors.section?.message}
           {...register('section')}

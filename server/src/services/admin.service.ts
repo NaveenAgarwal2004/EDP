@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import User, { type IUser } from '../models/User.model';
 import Listing, { type IListing } from '../models/Listing.model';
 import DemandPost, { type IDemandPost } from '../models/DemandPost.model';
@@ -24,6 +25,15 @@ export interface AdminPaginatedResult<T> {
   };
 }
 
+const USER_SAFE_SELECT =
+  '-passwordHash -emailVerifyOtp -emailVerifyOtpExpiry -passwordResetToken -passwordResetExpiry -tokenVersion -passwordChangedAt';
+
+const assertValidObjectId = (id: string, label = 'record ID'): void => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, `Invalid ${label} format`);
+  }
+};
+
 /**
  * Fetch all users with search and pagination (Admin only).
  */
@@ -34,7 +44,7 @@ export const getAllUsers = async (
   const limit = Math.min(50, Math.max(1, Number(options.limit) || 20));
   const skip = (page - 1) * limit;
 
-  const filter: Record<string, any> = {};
+  const filter: Record<string, unknown> = { isDeleted: false };
 
   if (options.campus) {
     filter.campus = options.campus;
@@ -47,7 +57,7 @@ export const getAllUsers = async (
 
   const [items, total] = await Promise.all([
     User.find(filter)
-      .select('-passwordHash -emailVerifyOtp -emailVerifyOtpExpiry -passwordResetToken -passwordResetExpiry')
+      .select(USER_SAFE_SELECT)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),
@@ -70,31 +80,48 @@ export const getAllUsers = async (
 };
 
 /**
- * Toggle user active/deactivated state.
+ * Toggle user active/deactivated state and increment tokenVersion when suspending.
  */
 export const toggleUserActive = async (userId: string): Promise<IUser> => {
-  const user = await User.findById(userId);
+  assertValidObjectId(userId, 'user ID');
+
+  const user = await User.findOne({ _id: userId, isDeleted: false }).select('+tokenVersion');
   if (!user) {
     throw new ApiError(404, 'User not found');
   }
 
   user.isActive = !user.isActive;
+  if (!user.isActive) {
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  }
   await user.save();
-  return user;
+
+  const safeUser = await User.findById(user._id).select(USER_SAFE_SELECT);
+  if (!safeUser) {
+    throw new ApiError(404, 'User not found');
+  }
+  return safeUser;
 };
 
 /**
  * Manually toggle email verification (edge cases).
  */
 export const toggleUserVerified = async (userId: string): Promise<IUser> => {
-  const user = await User.findById(userId);
+  assertValidObjectId(userId, 'user ID');
+
+  const user = await User.findOne({ _id: userId, isDeleted: false });
   if (!user) {
     throw new ApiError(404, 'User not found');
   }
 
   user.isEmailVerified = !user.isEmailVerified;
   await user.save();
-  return user;
+
+  const safeUser = await User.findById(user._id).select(USER_SAFE_SELECT);
+  if (!safeUser) {
+    throw new ApiError(404, 'User not found');
+  }
+  return safeUser;
 };
 
 /**
@@ -107,16 +134,14 @@ export const getAllListingsAdmin = async (
   const limit = Math.min(50, Math.max(1, Number(options.limit) || 20));
   const skip = (page - 1) * limit;
 
-  const filter: Record<string, any> = {};
+  const filter: Record<string, unknown> = {};
 
   if (options.campus) {
     filter.campus = options.campus;
   }
-
   if (options.status) {
     filter.status = options.status;
   }
-
   if (options.q) {
     const regex = new RegExp(options.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     filter.$or = [{ title: regex }, { author: regex }, { courseCode: regex }, { isbn: regex }];
@@ -151,10 +176,15 @@ export const getAllListingsAdmin = async (
  */
 export const adminDeleteListing = async (
   listingId: string,
-  hardDelete: boolean = false
+  hardDelete = false
 ): Promise<void> => {
+  assertValidObjectId(listingId, 'listing ID');
+
   if (hardDelete) {
-    await Listing.findByIdAndDelete(listingId);
+    const deleted = await Listing.findByIdAndDelete(listingId);
+    if (!deleted) {
+      throw new ApiError(404, 'Listing not found');
+    }
     return;
   }
 
@@ -178,14 +208,17 @@ export const getAllDemandsAdmin = async (
   const limit = Math.min(50, Math.max(1, Number(options.limit) || 20));
   const skip = (page - 1) * limit;
 
-  const filter: Record<string, any> = {};
+  const filter: Record<string, unknown> = {};
 
   if (options.campus) {
     filter.campus = options.campus;
   }
-
   if (options.status) {
     filter.status = options.status;
+  }
+  if (options.q) {
+    const regex = new RegExp(options.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ bookTitle: regex }, { courseCode: regex }];
   }
 
   const [items, total] = await Promise.all([
@@ -221,14 +254,16 @@ export const createListingReport = async (
   reason: ReportReason,
   details?: string
 ): Promise<IReport> => {
-  const listing = await Listing.findById(listingId);
+  assertValidObjectId(listingId, 'listing ID');
+
+  const listing = await Listing.findOne({ _id: listingId, isDeleted: false });
   if (!listing) {
     throw new ApiError(404, 'Listing not found');
   }
 
   const report = await Report.create({
     listing: listing._id,
-    reporter: reporterId,
+    reporter: new mongoose.Types.ObjectId(reporterId),
     reason,
     details: details || '',
     status: 'pending',
@@ -247,7 +282,7 @@ export const getAllReports = async (
   const limit = Math.min(50, Math.max(1, Number(options.limit) || 20));
   const skip = (page - 1) * limit;
 
-  const filter: Record<string, any> = {};
+  const filter: Record<string, unknown> = {};
   if (options.status) {
     filter.status = options.status;
   }
@@ -286,13 +321,15 @@ export const resolveReport = async (
   adminId: string,
   status: 'resolved' | 'dismissed'
 ): Promise<IReport> => {
+  assertValidObjectId(reportId, 'report ID');
+
   const report = await Report.findById(reportId);
   if (!report) {
     throw new ApiError(404, 'Report not found');
   }
 
   report.status = status;
-  report.resolvedBy = adminId as any;
+  report.resolvedBy = new mongoose.Types.ObjectId(adminId);
   report.resolvedAt = new Date();
   await report.save();
 

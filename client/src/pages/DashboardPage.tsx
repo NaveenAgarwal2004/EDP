@@ -1,97 +1,68 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Helmet } from 'react-helmet-async';
 import { PageWrapper } from '@/components/layout/PageWrapper';
-import { listingsApi } from '@/features/listings/services/listingsApi';
-import { demandApi } from '@/features/demands/services/demandApi';
+import { MetaTags } from '@/components/common/MetaTags';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
-import { MyListingRow } from '@/features/dashboard/components/MyListingRow';
-import { MyDemandRow } from '@/features/dashboard/components/MyDemandRow';
-import { DashboardStats } from '@/features/dashboard/components/DashboardStats';
+import { ProfileSettingsForm } from '@/features/auth/components/ProfileSettingsForm';
+import {
+  MyListingRow,
+  MyDemandRow,
+  DashboardStats,
+  useMyListings,
+  useMyDemands,
+} from '@/features/dashboard';
+import {
+  useMarkListingStatus,
+  useRenewListing,
+  useDeleteListing,
+} from '@/features/listings';
+import { useFulfillDemand, useDeleteDemand } from '@/features/demands';
 import { Button } from '@/components/ui';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import {
   BookOpen,
   PlusCircle,
   Clock,
   Sparkles,
   ShieldCheck,
+  UserCog,
 } from 'lucide-react';
 
-type DashboardTab = 'listings' | 'demands' | 'stats';
+type DashboardTab = 'listings' | 'demands' | 'stats' | 'profile';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<DashboardTab>('listings');
 
-  // Fetch my listings
   const {
     data: listingsData,
     isLoading: isListingsLoading,
-  } = useQuery({
-    queryKey: ['my-listings'],
-    queryFn: () => listingsApi.getMyListings(),
-  });
+    isError: isListingsError,
+    refetch: refetchListings,
+  } = useMyListings();
 
-  // Fetch my demands
   const {
     data: demandsData,
     isLoading: isDemandsLoading,
-  } = useQuery({
-    queryKey: ['my-demands'],
-    queryFn: () => demandApi.getMyDemands(),
-  });
+    isError: isDemandsError,
+    refetch: refetchDemands,
+  } = useMyDemands();
 
-  // Listing mutations
-  const markSoldMutation = useMutation({
-    mutationFn: (id: string) => listingsApi.markStatus(id, 'sold'),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-listings'] });
-    },
-  });
-
-  const renewMutation = useMutation({
-    mutationFn: (id: string) => listingsApi.renewListing(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-listings'] });
-    },
-  });
-
-  const deleteListingMutation = useMutation({
-    mutationFn: (id: string) => listingsApi.deleteListing(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-listings'] });
-    },
-  });
-
-  // Demand mutations
-  const fulfillDemandMutation = useMutation({
-    mutationFn: (id: string) => demandApi.fulfillDemand(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-demands'] });
-    },
-  });
-
-  const deleteDemandMutation = useMutation({
-    mutationFn: (id: string) => demandApi.deleteDemand(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-demands'] });
-    },
-  });
+  const markSoldMutation = useMarkListingStatus();
+  const renewMutation = useRenewListing();
+  const deleteListingMutation = useDeleteListing();
+  const fulfillDemandMutation = useFulfillDemand();
+  const deleteDemandMutation = useDeleteDemand();
 
   const listings = listingsData?.data || [];
   const demands = demandsData?.data || [];
 
   return (
     <PageWrapper>
-      <Helmet>
-        <title>Student Dashboard — CampusBookExchange</title>
-        <meta
-          name="description"
-          content="Manage your posted campus textbooks, renewal status, inquiries, and book requests."
-        />
-      </Helmet>
+      <MetaTags
+        title="Student Dashboard"
+        description="Manage your posted campus textbooks, book requests, impact stats, and privacy settings."
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
         {/* Profile Card & Action Bar */}
@@ -112,11 +83,13 @@ export const DashboardPage: React.FC = () => {
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-slate-500">{user?.campus || 'JECRC University'} · {user?.email}</p>
+              <p className="text-xs sm:text-sm text-slate-500">
+                {user?.campus || 'JECRC University'} · {user?.email}
+                {user?.course ? ` · ${user.course}` : ''}
+              </p>
             </div>
           </div>
 
-          {/* Quick Actions */}
           <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
             <Link to="/demands">
               <Button variant="secondary" size="md">
@@ -131,12 +104,12 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Tab Navigation Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-px text-sm font-semibold">
+        {/* Tab Navigation */}
+        <div className="flex items-center gap-2 border-b border-slate-200 pb-px text-sm font-semibold overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('listings')}
-            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 ${
+            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'listings'
                 ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
                 : 'text-slate-500 hover:text-slate-800'
@@ -152,7 +125,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('demands')}
-            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 ${
+            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'demands'
                 ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
                 : 'text-slate-500 hover:text-slate-800'
@@ -168,7 +141,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('stats')}
-            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 ${
+            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'stats'
                 ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
                 : 'text-slate-500 hover:text-slate-800'
@@ -177,18 +150,36 @@ export const DashboardPage: React.FC = () => {
             <Sparkles className="w-4 h-4" />
             <span>Activity & Impact</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('profile')}
+            className={`pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'profile'
+                ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <UserCog className="w-4 h-4" />
+            <span>Profile & Privacy</span>
+          </button>
         </div>
 
         {/* Tab 1: My Listings */}
         {activeTab === 'listings' && (
           <div className="space-y-4">
-            {isListingsLoading ? (
+            {isListingsError ? (
+              <ErrorMessage
+                message="Could not load your textbook listings."
+                onRetry={() => refetchListings()}
+              />
+            ) : isListingsLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
                     className="h-28 bg-white border border-slate-200 rounded-2xl animate-pulse"
-                  ></div>
+                  />
                 ))}
               </div>
             ) : listings.length === 0 ? (
@@ -214,7 +205,7 @@ export const DashboardPage: React.FC = () => {
                   <MyListingRow
                     key={listing.id || listing._id}
                     listing={listing}
-                    onMarkSold={(id) => markSoldMutation.mutate(id)}
+                    onMarkSold={(id) => markSoldMutation.mutate({ id, status: 'sold' })}
                     onRenew={(id) => renewMutation.mutate(id)}
                     onDelete={(id) => deleteListingMutation.mutate(id)}
                     isMarkingSold={markSoldMutation.isPending}
@@ -230,13 +221,18 @@ export const DashboardPage: React.FC = () => {
         {/* Tab 2: My Demand Requests */}
         {activeTab === 'demands' && (
           <div className="space-y-4">
-            {isDemandsLoading ? (
+            {isDemandsError ? (
+              <ErrorMessage
+                message="Could not load your book requests."
+                onRetry={() => refetchDemands()}
+              />
+            ) : isDemandsLoading ? (
               <div className="space-y-3">
                 {[1, 2].map((i) => (
                   <div
                     key={i}
                     className="h-24 bg-white border border-slate-200 rounded-2xl animate-pulse"
-                  ></div>
+                  />
                 ))}
               </div>
             ) : demands.length === 0 ? (
@@ -274,9 +270,10 @@ export const DashboardPage: React.FC = () => {
         )}
 
         {/* Tab 3: Stats & Impact */}
-        {activeTab === 'stats' && (
-          <DashboardStats listings={listings} demands={demands} />
-        )}
+        {activeTab === 'stats' && <DashboardStats listings={listings} demands={demands} />}
+
+        {/* Tab 4: Profile & Privacy Settings */}
+        {activeTab === 'profile' && <ProfileSettingsForm />}
       </div>
     </PageWrapper>
   );

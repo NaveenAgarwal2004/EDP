@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Clock, AlertTriangle } from 'lucide-react';
 
 interface ExpiryBadgeProps {
@@ -12,8 +12,8 @@ export const ExpiryBadge: React.FC<ExpiryBadgeProps> = ({
   onRenewClick,
   className = '',
 }) => {
+  const [now] = useState(() => Date.now());
   const targetDate = new Date(expiresAt).getTime();
-  const now = Date.now();
   const diffHours = Math.ceil((targetDate - now) / (1000 * 60 * 60));
   const diffDays = Math.ceil(diffHours / 24);
 
@@ -23,6 +23,7 @@ export const ExpiryBadge: React.FC<ExpiryBadgeProps> = ({
         <span>Expired</span>
         {onRenewClick && (
           <button
+            type="button"
             onClick={onRenewClick}
             className="underline hover:text-red-700 ml-1 font-bold"
           >
@@ -37,9 +38,12 @@ export const ExpiryBadge: React.FC<ExpiryBadgeProps> = ({
     return (
       <span className={`inline-flex items-center gap-1 text-xs font-medium text-red-500 ${className}`}>
         <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-        <span>Expires in {diffDays} {diffDays === 1 ? 'day' : 'days'}</span>
+        <span>
+          Expires in {diffDays} {diffDays === 1 ? 'day' : 'days'}
+        </span>
         {onRenewClick && (
           <button
+            type="button"
             onClick={onRenewClick}
             className="underline hover:text-red-700 ml-1 font-bold"
           >

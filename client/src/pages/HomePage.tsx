@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { SocialProofCounter } from '@/components/common/SocialProofCounter';
-import { listingsApi, ListingCard } from '@/features/listings';
-import { demandApi } from '@/features/demands';
-import type { Listing } from '@/types/listing.types';
-import type { DemandPost } from '@/types/demand.types';
+import { MetaTags } from '@/components/common/MetaTags';
+import { ListingCard, useListings } from '@/features/listings';
+import { useDemands } from '@/features/demands';
 import {
   Search,
   BookOpen,
@@ -20,38 +19,16 @@ import { Button } from '@/components/ui';
 
 export const HomePage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [recentListings, setRecentListings] = useState<Listing[]>([]);
-  const [recentDemands, setRecentDemands] = useState<DemandPost[]>([]);
-  const [isLoadingListings, setIsLoadingListings] = useState(true);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    let isMounted = true;
-    listingsApi
-      .getListings({ limit: 6, sort: 'newest' })
-      .then((res) => {
-        if (isMounted && res.data?.items) {
-          setRecentListings(res.data.items);
-        }
-      })
-      .catch((err) => console.warn('Could not fetch recent listings:', err))
-      .finally(() => {
-        if (isMounted) setIsLoadingListings(false);
-      });
+  const { data: listingsData, isLoading: isLoadingListings } = useListings({
+    limit: 6,
+    sort: 'newest',
+  });
+  const { data: demandsData } = useDemands({ limit: 3 });
 
-    demandApi
-      .getDemands({ limit: 3 })
-      .then((res) => {
-        if (isMounted && res.data?.items) {
-          setRecentDemands(res.data.items);
-        }
-      })
-      .catch((err) => console.warn('Could not fetch recent demands:', err));
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const recentListings = listingsData?.data?.items || [];
+  const recentDemands = demandsData?.data?.items || [];
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +41,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <PageWrapper>
+      <MetaTags />
       {/* ── 1. Hero Section ───────────────────────────────────────── */}
       <section className="relative overflow-hidden bg-gradient-to-b from-indigo-50/70 via-white to-slate-50/50 pt-12 pb-14 sm:pt-20 sm:pb-16">
         {/* Subtle decorative background blur blobs */}
@@ -353,8 +331,8 @@ export const HomePage: React.FC = () => {
             <div>
               <h3 className="font-bold text-slate-900 text-base">Campus-Exclusive Trust</h3>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                Every member is verified with official college credentials (@jecrc.ac.in). Zero strangers,
-                zero delivery risks.
+                Every member verifies inbox access with official student credentials (@jecrcu.edu.in). Zero
+                strangers, zero delivery risks.
               </p>
             </div>
           </div>

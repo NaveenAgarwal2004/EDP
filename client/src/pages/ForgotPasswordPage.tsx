@@ -62,7 +62,7 @@ export const ForgotPasswordPage: React.FC = () => {
               <div className="space-y-1">
                 <h3 className="font-semibold text-slate-900 text-base">Check Your Inbox</h3>
                 <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-                  If <strong>{email}</strong> is registered on CampusBookExchange, a reset link has been dispatched. Link is valid for 1 hour.
+                  If <strong>{email}</strong> is registered on CampusBookExchange, a reset link has been dispatched. Link is valid for 30 minutes.
                 </p>
               </div>
               <Link
@@ -78,7 +78,7 @@ export const ForgotPasswordPage: React.FC = () => {
               <Input
                 label="Registered College Email"
                 type="email"
-                placeholder="e.g. rahul@jecrc.ac.in"
+                placeholder="e.g. rahul@jecrcu.edu.in"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 leftIcon={<Mail className="w-4 h-4" />}

@@ -1,59 +1,74 @@
 # CampusBookExchange
 
-A campus-verified peer-to-peer textbook exchange platform. Students list, find, and exchange textbooks within their campus community — saving money, reducing waste, and building a trusted local marketplace.
+*Beyond books. Beyond semesters.*
 
-## Tech Stack
+A campus-verified academic ecosystem and peer-to-peer textbook marketplace. Students start with affordable textbook exchange and expand into senior-junior mentorship, authorized academic resources, and campus guidance — built incrementally on a zero-upfront-cost MERN modular monolith.
+
+> **Branch & Status:** Active V2 upgrade on `feature/campus-v2` (preserving `main`). See [`Documents/IMPLEMENTATION_PLAN_V2.md`](Documents/IMPLEMENTATION_PLAN_V2.md) for the Phase 0 audit and phased roadmap.
+
+## Tech Stack (Verified Package Versions)
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite |
-| Styling | Tailwind CSS v3 |
-| Server State | TanStack Query v5 |
-| Forms | React Hook Form + Zod |
-| Backend | Node.js + Express.js + TypeScript |
-| Database | MongoDB Atlas |
-| Auth | JWT + bcrypt + Email OTP |
-| Email | Nodemailer (Gmail SMTP) |
-| Images | Cloudinary |
-| Deploy | Vercel (FE) + Render (BE) |
+| Frontend | React 19 (`19.3.1`) + TypeScript (`~6.0.2`) + Vite (`^8.3.0`) + `vite-plugin-pwa` |
+| Styling | Tailwind CSS v3 (`^3.4.19`) + `lucide-react` |
+| Server State & Forms | TanStack Query v5 (`^5.104.4`) + React Hook Form (`^7.90.0`) + Zod (`^3.25.76`) |
+| Routing & SEO | React Router (`^7.18.4`) + `react-helmet-async` |
+| Backend | Node.js (>= 20/22) + Express 5 (`^5.3.0`) + TypeScript (`^7.0.2`) + `tsx` |
+| Database | MongoDB Atlas (M0 free tier) + Mongoose (`^9.11.2`) |
+| Auth & Security | JWT + bcryptjs + Email OTP (`@jecrcu.edu.in`) + Helmet + Rate Limiting + Mongo Sanitize |
+| Media & Email | Cloudinary (free tier) + Nodemailer (Gmail SMTP / swappable transport) |
+| Error Tracking | Sentry (`@sentry/react`, `@sentry/node`) |
+| Deploy | Vercel (FE) + Render (BE) + GitHub Actions CI *(planned)* |
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js >= 18
-- MongoDB Atlas account
-- Cloudinary account
-- Gmail App Password for Nodemailer
+- Node.js >= 20 (tested on Node `v22.19.0`)
+- MongoDB Atlas (or local MongoDB for development)
+- Cloudinary account (for image uploads)
+- Gmail App Password or compatible SMTP transport
 
 ### Setup
 
 ```bash
-# Clone
-git clone <repo-url>
-cd campus-book-exchange
+# Clone & checkout V2 branch
+git clone https://github.com/NaveenAgarwal2004/EDP.git
+cd EDP
+git checkout feature/campus-v2
 
 # Server
 cd server
-cp .env.example .env    # Fill in your real values
-npm install
-npm run dev
+cp .env.example .env    # Fill in real values; never commit .env
+npm ci
+npm run dev             # Uses tsx watch src/index.ts
 
 # Client (in a new terminal)
 cd client
-npm install
+cp .env.example .env
+npm ci
 npm run dev
 ```
 
-### Environment Variables
-See `.env.example` in `server/` for all required configuration.
+### Verification Commands
+```bash
+# Server
+cd server && npm run build && npx tsc --noEmit
+
+# Client
+cd client && npm run build && npx tsc --noEmit && npm run lint
+```
+
+> **Note:** Automated test suites (`vitest` + `supertest`) are scheduled in Phase 1 (`server/package.json` currently lacks an installed test runner).
 
 ## Project Structure
 
 ```
-campus-book-exchange/
-├── client/          # React + Vite frontend
-├── server/          # Express.js backend
-├── Documents/       # PRD, Architecture, Design specs
+EDP/
+├── client/          # React 19 + Vite + PWA frontend
+├── server/          # Express 5 + Mongoose modular monolith (/api/v1)
+├── Documents/       # V1/V2 specifications, ADRs, security, audit & plans
+├── .env.example
 ├── .gitignore
 └── README.md
 ```

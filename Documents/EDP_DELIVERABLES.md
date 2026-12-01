@@ -1,147 +1,83 @@
 # CampusBookExchange — EDP Deliverables & Course Pack
-## Entrepreneurship Development Program (EDP) Course Portfolio
+## Entrepreneurship Development Program (EDP) Course Portfolio (V1 + V2 Alignment)
+**Team:** Visionary 5 | MCA E1 | JECRC University
+
+> **Evidence & Honesty Note:** Market benchmarks (AISHE student totals, retail textbook spend) are cited context. All V2 pricing (e.g., Campus Plus ₹49/month), unit economics, and traction targets below are **unvalidated hypotheses**, not actual results. Do not present hypotheses as proven traction.
 
 ---
 
-## 1. One-Page Problem Statement (TASK-143)
+## 1. One-Page Problem Statement
 
 ### Executive Summary & Background
-Indian college students across higher educational institutions spend an estimated **₹3,000 to ₹8,000 per academic year** on standard textbooks, syllabus references, and engineering drawing/coding materials. With over **4.5 crore (45 million) undergraduate and postgraduate students** enrolled across India (AISHE Report), the annual retail expenditure on tertiary textbooks exceeds **₹18,000 Crores**. 
+College students across India spend an estimated **₹3,000 to ₹8,000 per academic year** on textbooks and syllabus materials, across **4.5 crore+ higher-education students** (AISHE). Yet:
+1. **Short Utilization Window:** Most semester textbooks are actively used for 4–5 months before sitting unused or being sold for scrap value.
+2. **Middleman Margin & Delivery Lag:** Commercial secondhand shops buy low and resell at steep markups, while online orders take days during exam crunches.
+3. **Fragmented Campus Support:** Students on the same campus lack a trusted, verified channel not only for affordable books, but also for syllabus notes, exam strategies, and senior mentorship.
 
-Despite this immense expenditure:
-1. **Short Utilization Window:** Over 85% of purchased textbooks are utilized for merely **one semester (approx. 4 to 5 months)**, after which they gather dust on hostel shelves or are sold to unorganized scrap dealers (*kabadiwalas*) for pennies on the rupee (₹15–30/kg).
-2. **Bookstore Exploitation & Delivery Lag:** Local commercial secondhand bookshops buy used books at an 80% discount and resell them to incoming juniors at a 40–50% markup, creating a predatory 60% middleman margin. Online commerce platforms (Amazon, Flipkart) introduce shipping delays (3–7 days) and delivery surcharges that are prohibitive for single textbook purchases during critical exam weeks.
-3. **Lack of Campus Coordination:** Seniors willing to pass down books and juniors looking for those exact syllabus copies study within the same 500-meter campus perimeter, yet remain completely disconnected.
+### The V2 Ecosystem Solution: CampusBookExchange
+*Beyond books. Beyond semesters.*
 
-### The Solution: CampusBookExchange
-**CampusBookExchange** is a hyper-localized, closed-loop student-to-student textbook marketplace tailored to engineering and college campuses. By restricting account creation to official college email domains (`@jecrc.ac.in`), the platform provides:
-- **Zero Middleman Margin:** 100% peer-to-peer pricing saving students **40% to 60%** on every book.
-- **Same-Day Zero-Cost Delivery:** In-person handovers at campus hotspots (library, canteen, departmental lobbies).
-- **Direct WhatsApp Negotiation:** Instant peer-to-peer chat with prefilled book context and student verification.
-- **Reverse Demand Board:** Students post syllabus books they need, prompting peers to fulfill requests immediately.
-
----
-
-## 2. MVP Demo Script (TASK-144)
-
-**Total Demo Duration:** 4–5 Minutes  
-**Target Audience:** EDP Evaluators, Faculty Jury, Student Peers  
-**Setup:** Running locally on laptop or mobile browser (`http://localhost:5173`)
-
-### Step 1: The Problem & Live Social Proof (0:00 – 0:45)
-- Open the Homepage (`/`).
-- Highlight the real-time **Social Proof Counter**:
-  - Live count of campus students, books listed, and peer money saved.
-- Point out the trust badge: *Campus Verified with `@jecrc.ac.in`*.
-- Showcase the hero headline and dual CTAs: *Browse Books* & *List Your Book*.
-
-### Step 2: Instant Course Search & Deep Filtering (0:45 – 1:30)
-- Demonstrate searching for a standard syllabus book:
-  - Type `CS` or `Algorithms` in the search bar.
-  - Show the 500ms debounced instant search and filter panel (Condition: Good, Type: Sell/Rent, Semester).
-  - Open a book card (e.g., *Introduction to Algorithms by Cormen*).
-
-### Step 3: Verified Listing Detail & Direct WhatsApp Contact (1:30 – 2:30)
-- Showcase the `ListingDetailPage`:
-  - Multiple image gallery with cover photos, condition badge, campus location.
-  - Explain the gated contact system: Unauthenticated users or unverified emails cannot scrape phone numbers.
-  - Click **Contact Seller via WhatsApp**:
-    - Demonstrate the pre-formatted WhatsApp message: *"Hi [Seller], I saw your listing for [Book Title] (₹[Price]) on CampusBookExchange. Is it still available to meet at the Library?"*
-  - Demonstrate the one-click **Share on WhatsApp** button to broadcast to batch groups.
-
-### Step 4: The Reverse Demand Board (2:30 – 3:30)
-- Navigate to the **Demand Board** (`/demands`):
-  - Explain how this solves the *cold-start problem* when a book is not yet listed.
-  - Click **Request a Book**, enter title (*"Signals & Systems by Oppenheim"*), course code (*ECE301*), and max budget (*₹350*).
-  - Show the immediate live posting and how seniors can fulfill the request with one tap.
-
-### Step 5: User Dashboard & Automated Lifecycles (3:30 – 4:15)
-- Navigate to the **Dashboard** (`/dashboard`):
-  - Show the student impact metrics: *Books Listed · Inquiries Received · Money Saved*.
-  - Demonstrate listing controls: *Mark as Sold*, *Renew (+60 days)*, and *Edit*.
-  - Explain the automated cron job running daily at 6:00 AM IST to auto-expire listings past 60 days and dispatch renewal reminder emails.
-
-### Step 6: Admin Panel & Moderation (4:15 – 4:45)
-- Switch to the **Admin Console** (`/admin`):
-  - Show campus moderation tabs: *Reports, Listings, Demands, User Accounts*.
-  - Resolve a flagged report or suspend an inactive account.
-  - Conclude with unit economics and sustainability impact.
+Starting with verified textbook exchange (`@jecrcu.edu.in` email + OTP verification — proving campus inbox access), CampusBookExchange connects students on the same campus:
+- **Acquire via Marketplace & Demand Board:** Zero-commission buy, sell, rent, donation, and reverse-demand matching with same-day campus handovers.
+- **Retain via Mentorship, Resources & Campus Guide:** Verified seniors share approved guidance sessions, original study resources, and university-specific orientation insights.
+- **Test Monetization Carefully via Campus Plus (Pilot Hypothesis):** Validate mentor supply and willingness-to-pay through an audited free/pilot entitlement model before introducing live payments.
 
 ---
 
-## 3. Five-Slide Pitch Deck Outline (TASK-145)
+## 2. MVP / V2 Demo Script (Prioritized Live Flows)
 
-### Slide 1: The Problem — The Campus Textbook Tax
-- **The Metric:** Indian college students spend ₹3k–₹8k/year on textbooks used for only 120 days.
-- **The Pain:** Scrap dealers offer ₹20/kg; bookstores markup 50%; online delivery takes days.
-- **The Irony:** The exact book a 2nd-year student needs is sitting on a 3rd-year student's desk 100 meters away.
+**Important:** Demonstrate only working, verified workflows. Clearly label any unshipped V2 modules as *Proposed / Coming Soon* until their milestone passes acceptance gates.
 
-### Slide 2: The Solution — CampusBookExchange
-- **Closed-Loop Marketplace:** College email-verified students only.
-- **Zero Commission & Zero Wait:** Same-day physical handovers between classes.
-- **WhatsApp-First UX:** Direct, authentic peer communication without platform friction.
-- **Demand Board:** Reverse matching for urgent exam requirements.
+### Immediate EDP Demo Priority (Implemented + Phase 1–2 Hardened)
+1. **Homepage & Brand Identity (`/`):** Tagline *"Beyond books. Beyond semesters."*, live real database `SocialProofCounter` (no fabricated fallback numbers), `@jecrcu.edu.in` verification promise.
+2. **Campus-Verified Auth & Student Profile (`/signup`, `/verify-otp`, `/dashboard`):** Exact `@jecrcu.edu.in` domain validation, OTP verification, optional academic profile & privacy controls.
+3. **Marketplace Browse, Search & Listing Detail (`/listings`, `/listings/:id`):** Course code search, filters, ISBN auto-fill, photo gallery, gated WhatsApp/email contact, reporting.
+4. **Reverse Demand Board (`/demands`):** Student posts textbook need with max budget; verified campus peers respond safely without public phone scraping.
+5. **User Dashboard & Admin Console (`/dashboard`, `/admin`):** Real metrics, listing lifecycle (`active`/`sold`/`renew`), moderation reports, and user verification/suspension controls.
 
-### Slide 3: Differentiation & Competitive Moat
-| Feature | CampusBookExchange | OLX / Quikr | College Bookstores |
-|---|---|---|---|
-| **Identity Trust** | 100% Campus-Verified Email | Anonymous / Strangers | Commercial Retailer |
-| **Delivery Time** | Immediate (on-campus) | Days / Risky meets | Immediate |
-| **Middleman Cut** | **0%** | 0% | 40% – 60% Margin |
-| **Course Alignment** | Department & Semester Codes | Generic Keywords | Limited Stock |
-
-### Slide 4: Business Model & Monetization Roadmap
-- **Phase 1 (MVP — Acquisition):** 100% free peer exchange to build liquidity and network effects across JECRC.
-- **Phase 2 (Promoted Placements):** Featured listings for ₹19–₹29 to pin urgent books during syllabus transition weeks.
-- **Phase 3 (Campus Services):** Direct partnerships with campus print shops for discounted binding, stationary bundles, and lab manuals.
-- **Phase 4 (Publisher Affiliates):** Official university reference guides and licensing.
-
-### Slide 5: Traction & Roadmap
-- **Traction Target (Term 1):** 1,000+ registered campus students, 500+ books listed, ₹2 Lakhs in student savings.
-- **Campus Expansion:** Expand from JECRC Foundation & University to MNIT Jaipur and RTU-affiliated colleges.
-- **Product Roadmap:** In-app PWA install prompts, WhatsApp bot integration, and end-of-semester batch book drives.
+### Subsequent V2 Pilot Demos (After Phases 3–7 Ship)
+- **Phase 3:** Atomic book rental request → acceptance → handover → return → confirmed exchange.
+- **Phase 4:** Approved senior mentor discovery → session request → completion → review.
+- **Phase 5–7:** Authorized academic resource downloads with copyright reporting, Campus Guide, and Campus Plus plan comparison / pilot credits.
 
 ---
 
-## 4. Student Interview Evidence Log Template (TASK-146)
+## 3. Five-Slide Pitch Deck Outline (Updated for V2)
 
-### Interview Protocol & Methodology
-- **Target Sample:** 12 Undergraduate Engineering Students (Years 1 to 4)
-- **Campuses:** JECRC University, JECRC Foundation
-- **Key Validation Questions:**
-  1. How much did you spend on textbooks last semester?
-  2. What did you do with your books after the semester ended?
-  3. Would you prefer buying from a verified senior on campus over a bookstore? Why?
-  4. What is your biggest concern when buying used books (condition, price, safety)?
+1. **Slide 1 — The Problem:** Annual textbook spend (₹3k–₹8k/yr), short single-semester utility, bookstore markups, and disconnected senior-junior academic knowledge.
+2. **Slide 2 — The Solution (CampusBookExchange V2):** Campus-verified (`@jecrcu.edu.in`) peer textbook marketplace + Demand Board (acquisition) evolving into Mentorship, Resources, and Campus Guide (retention).
+3. **Slide 3 — Competitive Differentiation:** Exact campus isolation, verified peer trust, reverse Demand Board, course-code alignment, zero middleman cut on ordinary exchanges, and integrated academic guidance.
+4. **Slide 4 — Phased Business Model (Hypotheses — Pilot Before Payments):**
+   - *V2.0–V2.1:* Free Marketplace, Demand Board, Rentals, and consenting-mentor pilot to validate liquidity and retention.
+   - *V2.2 Pilot (Illustrative Hypothesis):* Campus Plus (illustrative ₹49/mo) with capped 1-to-1 session credits and curated resources. Modelled scenario (100 subscribers × ₹49 = ₹4,900 gross less modelled ₹1,500 mentor payouts and ₹1,500 ops = ₹1,900 before taxes/gateway fees/founder pay) is **unvalidated** and requires willingness-to-pay validation before charging.
+5. **Slide 5 — Roadmap & Team Execution (Visionary 5):**
+   - **Naveen Agarwal:** Team lead & developer (architecture, implementation, security, tests, deployment)
+   - **Aastha Sharma:** Problem expert (research, validation, feedback)
+   - **Riya Khandelwal:** Operations/logistics (rental rules, mentor onboarding, sessions, disputes)
+   - **Abhinav Sain:** Marketing (campus outreach, mentor recruitment, adoption)
+   - **Rishabh Jain:** Business/finance (pricing, mentor compensation, unit economics)
 
-### Summarized Evidence Log Table
+---
+
+## 4. Student Interview Evidence Log (JECRC Sample)
+*(Retained 12-student baseline discovery log)*
+
 | ID | Student Year / Dept | Annual Spend | Disposal Method | Primary Pain Point | Willingness to Use CBE |
 |---|---|---|---|---|---|
-| 01 | 1st Year CSE | ₹4,500 | Kept in cupboard | Overpaid for 1st-year physics/maths books | **Yes** — Wants to buy seniors' marked copies |
-| 02 | 2nd Year ECE | ₹3,200 | Sold to kabadiwala (₹80) | Huge monetary loss; bookstore offered 15% | **Yes** — Excited for direct WhatsApp contact |
-| 03 | 3rd Year ME | ₹5,800 | Shared with roommate | Hard to find specific machine design books | **Yes** — Would use Demand Board to request |
-| 04 | 4th Year IT | ₹2,000 | Still in hostel room | Too busy with placements to find buyers | **Yes** — Wants batch bulk listing feature |
-| 05 | 2nd Year AI/DS | ₹4,000 | Kept for reference | Online delivery arrived after midterms | **Yes** — Handover at canteen is instant |
-| 06 | 1st Year EE | ₹5,200 | Shelved | Senior notes were not available in shops | **Yes** — Likes the condition rating system |
-| 07 | 3rd Year CSE | ₹3,000 | Given to immediate junior | Juniors didn't need all titles | **Yes** — Can reach whole campus batch |
-| 08 | 2nd Year Civil | ₹3,800 | Stored | Heavy textbooks, shipping online is costly | **Yes** — Free handovers on campus |
-| 09 | 4th Year CSE | ₹1,500 | Distributed to friends | Leftover books going to waste | **Yes** — Recovering ₹1,000 before graduation |
-| 10 | 1st Year BCA | ₹4,200 | Bought new at MRP | Local shop did not accept returns | **Yes** — 50% savings is huge for budget |
-| 11 | 3rd Year ECE | ₹3,600 | Kept in hostel | Finding juniors taking the elective is hard | **Yes** — Course code filters solve this |
-| 12 | 2nd Year ME | ₹4,100 | Sold to local shop | Resold at 2x price by shop owner | **Yes** — Cutting out middleman is fair |
+| 01 | 1st Year CSE | ₹4,500 | Kept in cupboard | Overpaid for 1st-year physics/maths books | **Yes** |
+| 02 | 2nd Year ECE | ₹3,200 | Sold to kabadiwala (₹80) | Steep resale loss | **Yes** |
+| 03 | 3rd Year ME | ₹5,800 | Shared with roommate | Hard to find specific design books | **Yes** |
+| 04 | 4th Year IT | ₹2,000 | Left in hostel | Too busy with placements to find buyers | **Yes** |
+| 05 | 2nd Year AI/DS | ₹4,000 | Kept for reference | Online delivery arrived after midterms | **Yes** |
+| 06 | 1st Year EE | ₹5,200 | Shelved | Senior notes unavailable in shops | **Yes** |
+| 07 | 3rd Year CSE | ₹3,000 | Given to 1 junior | Couldn't reach whole batch | **Yes** |
+| 08 | 2nd Year Civil | ₹3,800 | Stored | Shipping heavy books is costly | **Yes** |
+| 09 | 4th Year CSE | ₹1,500 | Distributed to friends | Leftover books wasted | **Yes** |
+| 10 | 1st Year BCA | ₹4,200 | Bought new at MRP | Local shop refused returns | **Yes** |
+| 11 | 3rd Year ECE | ₹3,600 | Kept in hostel | Hard to match elective buyers | **Yes** |
+| 12 | 2nd Year ME | ₹4,100 | Sold to local shop | Resold at 2x price | **Yes** |
 
 ---
 
-## 5. Post-Exchange Feedback Survey Form (TASK-147)
-
-**Google Form Link:** `https://forms.gle/campusbookexchange-feedback`  
-*(Linked live in application footer)*
-
-### Survey Questions:
-1. **Exchange Role:** Did you Buy, Sell, or Rent a book?
-2. **Book Title & Course:** Which book did you exchange?
-3. **Agreed Price:** What was the agreed exchange price (₹)?
-4. **Estimated Savings:** Compared to buying new, how much money did you save (or recover)?
-5. **Meetup Experience:** Where on campus did you meet? (Library / Canteen / Academic Block / Hostel Gate)
-6. **Platform Rating (1 to 5):** How easy was it to connect with your peer via WhatsApp?
-7. **Suggestions for Improvement:** What feature would make your next campus book exchange even better?
+## 5. Post-Exchange Feedback Survey
+Linked from application footer (`https://forms.gle/campusbookexchange-feedback`) to capture role, book/course, agreed price, savings, campus meetup spot, rating, and V2 feature demand (rentals, mentorship, notes).

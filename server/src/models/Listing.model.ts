@@ -23,6 +23,7 @@ export interface IListing extends Document {
   viewCount: number;
   contactCount: number;
   expiresAt: Date;
+  expiryReminderSentAt?: Date | null;
   isDeleted: boolean;
   deletedAt?: Date;
   isFeatured: boolean;
@@ -122,8 +123,12 @@ const ListingSchema = new Schema<IListing>(
     expiresAt: {
       type: Date,
       required: true,
-      default: () => new Date(Date.now() + 60 * 24 * 60 * 60 * 1000), // 60 days
+      default: () => new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
       index: true,
+    },
+    expiryReminderSentAt: {
+      type: Date,
+      default: null,
     },
     isDeleted: {
       type: Boolean,
@@ -144,7 +149,6 @@ const ListingSchema = new Schema<IListing>(
   }
 );
 
-// Compound indexes per ARCHITECTURE and RULES specifications
 ListingSchema.index({ campus: 1, status: 1, isDeleted: 1 });
 ListingSchema.index({ campus: 1, courseCode: 1, isDeleted: 1 });
 ListingSchema.index({

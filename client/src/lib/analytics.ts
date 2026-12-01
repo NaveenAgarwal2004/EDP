@@ -5,8 +5,8 @@
 
 declare global {
   interface Window {
-    dataLayer: any[];
-    gtag?: (...args: any[]) => void;
+    dataLayer: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -14,8 +14,6 @@ const GA_ID = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined;
 
 export const initGA = (): void => {
   if (typeof window === 'undefined' || !GA_ID) return;
-
-  // Avoid duplicate injection
   if (document.getElementById('ga-script')) return;
 
   const script = document.createElement('script');
@@ -25,18 +23,15 @@ export const initGA = (): void => {
   document.head.appendChild(script);
 
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag() {
-    window.dataLayer.push(arguments);
+  window.gtag = function gtag(...args: unknown[]) {
+    window.dataLayer.push(args);
   };
   window.gtag('js', new Date());
   window.gtag('config', GA_ID, {
-    send_page_view: false, // We trigger pageviews manually on route change
+    send_page_view: false,
   });
 };
 
-/**
- * Track route pageviews
- */
 export const trackPageView = (path: string, title?: string): void => {
   if (typeof window !== 'undefined' && window.gtag && GA_ID) {
     window.gtag('event', 'page_view', {
@@ -46,9 +41,6 @@ export const trackPageView = (path: string, title?: string): void => {
   }
 };
 
-/**
- * Track contact seller clicks
- */
 export const trackContactClick = (listingId: string, bookTitle: string): void => {
   if (typeof window !== 'undefined' && window.gtag && GA_ID) {
     window.gtag('event', 'contact_click', {
@@ -58,9 +50,6 @@ export const trackContactClick = (listingId: string, bookTitle: string): void =>
   }
 };
 
-/**
- * Track listing share events
- */
 export const trackShareClick = (listingId: string): void => {
   if (typeof window !== 'undefined' && window.gtag && GA_ID) {
     window.gtag('event', 'share_click', {
@@ -69,9 +58,6 @@ export const trackShareClick = (listingId: string): void => {
   }
 };
 
-/**
- * Track creation of a demand board request
- */
 export const trackDemandPostCreated = (bookTitle: string, courseCode?: string): void => {
   if (typeof window !== 'undefined' && window.gtag && GA_ID) {
     window.gtag('event', 'demand_post_created', {

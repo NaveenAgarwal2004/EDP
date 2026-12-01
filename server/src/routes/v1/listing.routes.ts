@@ -20,6 +20,7 @@ import {
   updateListingSchema,
   updateStatusSchema,
 } from '../../schemas/listing.schema';
+import { createReportSchema } from '../../schemas/report.schema';
 
 const router = Router();
 
@@ -52,6 +53,11 @@ router.patch(
   requireEmailVerified,
   asyncHandler(contactSellerHandler)
 );
-router.post('/:id/report', requireAuth, asyncHandler(createReportHandler));
+router.post(
+  '/:id/report',
+  requireAuth,
+  validate(createReportSchema),
+  asyncHandler(createReportHandler)
+);
 
 export default router;

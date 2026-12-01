@@ -34,43 +34,37 @@ export const searchListings = async (options: SearchOptions): Promise<SearchResu
   const limit = Math.min(50, Math.max(1, Number(options.limit) || 12));
   const skip = (page - 1) * limit;
 
-  // Base scope: campus + active + not deleted
-  const filter: Record<string, any> = {
+  const filter: Record<string, unknown> = {
     campus: options.campus,
     isDeleted: false,
     status: 'active',
   };
 
-  // Stacked filters
   if (options.condition) {
     filter.condition = options.condition;
   }
-
   if (options.type) {
     filter.type = options.type;
   }
-
   if (options.semester) {
     filter.semester = options.semester;
   }
-
   if (options.courseCode) {
     const escapedCode = options.courseCode.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     filter.courseCode = { $regex: escapedCode, $options: 'i' };
   }
-
   if (options.minPrice !== undefined || options.maxPrice !== undefined) {
-    filter.price = {};
+    const priceFilter: Record<string, number> = {};
     if (options.minPrice !== undefined && !isNaN(options.minPrice)) {
-      filter.price.$gte = Number(options.minPrice);
+      priceFilter.$gte = Number(options.minPrice);
     }
     if (options.maxPrice !== undefined && !isNaN(options.maxPrice)) {
-      filter.price.$lte = Number(options.maxPrice);
+      priceFilter.$lte = Number(options.maxPrice);
     }
+    filter.price = priceFilter;
   }
 
-  // Sort configuration
-  let sortOptions: Record<string, any> = { createdAt: -1 };
+  let sortOptions: Record<string, 1 | -1> = { createdAt: -1 };
   if (options.sort === 'price_asc') {
     sortOptions = { price: 1, createdAt: -1 };
   } else if (options.sort === 'price_desc') {
@@ -84,46 +78,40 @@ export const searchListings = async (options: SearchOptions): Promise<SearchResu
   const queryTerm = options.q ? options.q.trim() : '';
 
   if (queryTerm) {
-    // 1. Primary: Text index search
-    const textFilter = { ...filter, $text: { $search: queryTerm } };
+    const textFilter: Record<string, unknown> = { ...filter, $text: { $search: queryTerm } };
     const textCount = await Listing.countDocuments(textFilter);
 
     if (textCount > 0) {
       const textSort = options.sort
         ? sortOptions
-        : { score: { $meta: 'textScore' }, createdAt: -1 };
+        : ({ score: { $meta: 'textScore' }, createdAt: -1 } as unknown as Record<string, 1 | -1>);
 
       const listings = await Listing.find(textFilter)
         .sort(textSort)
         .skip(skip)
         .limit(limit)
-        .populate('lister', 'name campus');
+        .populate('lister', 'name campus')
+        .lean();
 
+      const totalPages = Math.ceil(textCount / limit);
       return {
-        items: listings,
+        items: listings as unknown as IListing[],
         pagination: {
           total: textCount,
           page,
           limit,
-          totalPages: Math.ceil(textCount / limit),
-          hasNext: page < Math.ceil(textCount / limit),
+          totalPages,
+          hasNext: page < totalPages,
           hasPrev: page > 1,
         },
       };
     }
 
-    // 2. Fallback: $or regex matching for partial words, prefixes, abbreviations
     const escapedQuery = queryTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escapedQuery, 'i');
-
-    const regexFilter = {
+    const regexFilter: Record<string, unknown> = {
       ...filter,
-      $or: [
-        { title: regex },
-        { author: regex },
-        { isbn: regex },
-        { courseCode: regex },
-      ],
+      $or: [{ title: regex }, { author: regex }, { isbn: regex }, { courseCode: regex }],
     };
 
     const total = await Listing.countDocuments(regexFilter);
@@ -132,10 +120,11 @@ export const searchListings = async (options: SearchOptions): Promise<SearchResu
       .sort(sortOptions)
       .skip(skip)
       .limit(limit)
-      .populate('lister', 'name campus');
+      .populate('lister', 'name campus')
+      .lean();
 
     return {
-      items: listings,
+      items: listings as unknown as IListing[],
       pagination: {
         total,
         page,
@@ -147,17 +136,17 @@ export const searchListings = async (options: SearchOptions): Promise<SearchResu
     };
   }
 
-  // Standard non-search filter query
   const total = await Listing.countDocuments(filter);
   const totalPages = Math.ceil(total / limit);
   const listings = await Listing.find(filter)
     .sort(sortOptions)
     .skip(skip)
     .limit(limit)
-    .populate('lister', 'name campus');
+    .populate('lister', 'name campus')
+    .lean();
 
   return {
-    items: listings,
+    items: listings as unknown as IListing[],
     pagination: {
       total,
       page,

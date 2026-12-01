@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { listingFormSchema, type ListingFormData } from '@/features/listings/schemas/listingSchemas';
@@ -18,8 +18,8 @@ export const CreateListingForm: React.FC = () => {
     register,
     handleSubmit,
     setValue,
+    getValues,
     control,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<ListingFormData>({
     resolver: zodResolver(listingFormSchema),
@@ -28,16 +28,18 @@ export const CreateListingForm: React.FC = () => {
       condition: 'Good',
       images: [],
       price: 0,
+      isbn: '',
     },
   });
 
-  const selectedType = watch('type');
+  const selectedType = useWatch({ control, name: 'type' });
 
-  const handleBookFound = (metadata: BookMetadata) => {
+  const handleBookFound = (metadata: BookMetadata, foundIsbn: string) => {
+    setValue('isbn', foundIsbn);
     if (metadata.title) setValue('title', metadata.title);
     if (metadata.author) setValue('author', metadata.author);
     if (metadata.coverUrl) {
-      const currentImages = watch('images') || [];
+      const currentImages = getValues('images') || [];
       if (currentImages.length < 3 && !currentImages.includes(metadata.coverUrl)) {
         setValue('images', [metadata.coverUrl, ...currentImages]);
       }
@@ -86,6 +88,7 @@ export const CreateListingForm: React.FC = () => {
       {/* ISBN Auto-fill Section */}
       <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
         <IsbnLookupInput onBookFound={handleBookFound} />
+        <input type="hidden" {...register('isbn')} />
       </div>
 
       {/* Core Book Details */}

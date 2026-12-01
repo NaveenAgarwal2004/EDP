@@ -34,10 +34,12 @@ export const DemandCard: React.FC<DemandCardProps> = ({
     ? buildWhatsAppDemandResponseLink(requesterPhone, demand.bookTitle, user?.name)
     : null;
 
+  const [now] = React.useState(() => Date.now());
+
   const timeAgo = (dateStr: string) => {
-    const diff = Date.now() - new Date(dateStr).getTime();
+    const diff = now - new Date(dateStr).getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    if (days === 0) return 'Today';
+    if (days <= 0) return 'Today';
     if (days === 1) return 'Yesterday';
     return `${days} days ago`;
   };
@@ -121,8 +123,8 @@ export const DemandCard: React.FC<DemandCardProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  if (confirm('Delete this book request?')) {
-                    onDelete && onDelete(demandId);
+                  if (confirm('Delete this book request?') && onDelete) {
+                    onDelete(demandId);
                   }
                 }}
                 isLoading={isDeleting}

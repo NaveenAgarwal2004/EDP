@@ -14,16 +14,23 @@ import { env } from '../config/env';
  * GET /api/v1/demands
  */
 export const getDemandsHandler = async (req: Request, res: Response): Promise<void> => {
-  const campus = (req.query.campus as string) || req.user?.campus || env.DEFAULT_CAMPUS_NAME;
+  const campus = req.user
+    ? req.user.role === 'admin' && typeof req.query.campus === 'string' && req.query.campus.trim()
+      ? req.query.campus.trim()
+      : req.user.campus
+    : env.DEFAULT_CAMPUS_NAME;
+
   const page = parseInt(req.query.page as string, 10) || 1;
   const limit = parseInt(req.query.limit as string, 10) || 12;
   const courseCode = req.query.courseCode as string | undefined;
+  const includeContact = Boolean(req.user && req.user.isEmailVerified);
 
   const result = await getDemands({
     campus,
     courseCode,
     page,
     limit,
+    includeContact,
   });
 
   res.status(200).json(apiResponse(true, 'Demand requests fetched successfully', result));

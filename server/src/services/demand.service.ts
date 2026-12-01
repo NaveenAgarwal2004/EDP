@@ -8,10 +8,11 @@ export interface DemandsQueryOptions {
   courseCode?: string;
   page?: number;
   limit?: number;
+  includeContact?: boolean;
 }
 
 export interface PaginatedDemandsResult {
-  items: IDemandPost[];
+  items: Record<string, unknown>[];
   pagination: {
     total: number;
     page: number;
@@ -22,6 +23,12 @@ export interface PaginatedDemandsResult {
   };
 }
 
+const assertValidObjectId = (id: string): void => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid demand request ID format');
+  }
+};
+
 /**
  * Create a new student demand post.
  */
@@ -30,7 +37,7 @@ export const createDemand = async (
   campus: string,
   data: CreateDemandInput
 ): Promise<IDemandPost> => {
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30-day auto-expiry
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
   const post = await DemandPost.create({
     ...data,
@@ -47,6 +54,7 @@ export const createDemand = async (
 
 /**
  * Fetch open demand posts for a campus with pagination.
+ * Security: Never expose requester phone numbers to unauthenticated or unverified callers.
  */
 export const getDemands = async (
   options: DemandsQueryOptions
@@ -55,7 +63,7 @@ export const getDemands = async (
   const limit = Math.min(50, Math.max(1, Number(options.limit) || 12));
   const skip = (page - 1) * limit;
 
-  const filter: Record<string, any> = {
+  const filter: Record<string, unknown> = {
     campus: options.campus,
     status: 'open',
     isDeleted: false,
@@ -66,14 +74,32 @@ export const getDemands = async (
     filter.courseCode = { $regex: escaped, $options: 'i' };
   }
 
-  const [items, total] = await Promise.all([
+  const populateFields = options.includeContact
+    ? 'name campus phone showPhone'
+    : 'name campus';
+
+  const [rawItems, total] = await Promise.all([
     DemandPost.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate('requester', 'name campus phone'),
+      .populate('requester', populateFields)
+      .lean(),
     DemandPost.countDocuments(filter),
   ]);
+
+  const items = rawItems.map((item) => {
+    const record = item as unknown as Record<string, unknown>;
+    if (record.requester && typeof record.requester === 'object') {
+      const requester = { ...(record.requester as Record<string, unknown>) };
+      if (!options.includeContact || requester.showPhone === false) {
+        delete requester.phone;
+      }
+      delete requester.showPhone;
+      record.requester = requester;
+    }
+    return record;
+  });
 
   const totalPages = Math.ceil(total / limit);
 
@@ -107,8 +133,9 @@ export const fulfillDemand = async (
   id: string,
   userId: string
 ): Promise<IDemandPost> => {
-  const demand = await DemandPost.findOne({ _id: id, isDeleted: false });
+  assertValidObjectId(id);
 
+  const demand = await DemandPost.findOne({ _id: id, isDeleted: false });
   if (!demand) {
     throw new ApiError(404, 'Demand request not found');
   }
@@ -130,8 +157,9 @@ export const softDeleteDemand = async (
   userId: string,
   role: string
 ): Promise<void> => {
-  const demand = await DemandPost.findById(id);
+  assertValidObjectId(id);
 
+  const demand = await DemandPost.findById(id);
   if (!demand || demand.isDeleted) {
     throw new ApiError(404, 'Demand request not found');
   }

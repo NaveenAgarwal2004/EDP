@@ -120,7 +120,7 @@ export const OtpVerifyPage: React.FC = () => {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. name@jecrc.ac.in"
+                placeholder="e.g. name@jecrcu.edu.in"
                 required
               />
             )}

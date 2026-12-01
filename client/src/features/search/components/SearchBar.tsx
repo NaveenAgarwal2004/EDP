@@ -19,15 +19,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   debounceMs = 500,
 }) => {
   const [query, setQuery] = useState(value);
+  const [prevPropValue, setPrevPropValue] = useState(value);
   const [isDebouncing, setIsDebouncing] = useState(false);
   const isFirstRender = useRef(true);
 
-  // Sync with incoming prop if external value changes (e.g., URL clear)
-  useEffect(() => {
+  // Sync during render when parent resets/changes value externally
+  if (value !== prevPropValue) {
+    setPrevPropValue(value);
     setQuery(value);
-  }, [value]);
+    setIsDebouncing(false);
+  }
 
-  // Debounce query changes
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -35,23 +37,24 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     }
 
     if (query === value) {
-      setIsDebouncing(false);
       return;
     }
 
-    setIsDebouncing(true);
+    const startTimer = setTimeout(() => setIsDebouncing(true), 0);
     const handler = setTimeout(() => {
       setIsDebouncing(false);
       onSearch(query.trim());
     }, debounceMs);
 
     return () => {
+      clearTimeout(startTimer);
       clearTimeout(handler);
     };
   }, [query, debounceMs, onSearch, value]);
 
   const handleClear = () => {
     setQuery('');
+    setIsDebouncing(false);
     onSearch('');
   };
 

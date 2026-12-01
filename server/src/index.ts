@@ -21,31 +21,33 @@ if (env.SENTRY_DSN) {
   });
 }
 
-const app = express();
+export const app = express();
 
 // ── Global Middleware ─────────────────────────────────────────
 app.use(helmet());
-app.use(cors({
-  origin: env.FRONTEND_URL,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-}));
+app.use(
+  cors({
+    origin: env.FRONTEND_URL,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  })
+);
 app.use(compression());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// Express 5 req.query is a read-only getter — sanitize targets in place
 app.use((req, _res, next) => {
   if (req.body) mongoSanitize.sanitize(req.body);
   if (req.params) mongoSanitize.sanitize(req.params);
   if (req.query) mongoSanitize.sanitize(req.query);
   next();
 });
-app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
-app.use(generalLimiter);
 
-// ── Sentry Request Handler ───────────────────────────────────
-if (env.SENTRY_DSN) {
-  Sentry.setupExpressErrorHandler(app);
+if (env.NODE_ENV !== 'test') {
+  app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 }
+app.use(generalLimiter);
 
 // ── Health Check (outside /api/v1/) ──────────────────────────
 app.get('/api/health', (_req, res) => {
@@ -55,13 +57,18 @@ app.get('/api/health', (_req, res) => {
 // ── API v1 Routes ────────────────────────────────────────────
 app.use('/api/v1', v1Router);
 
+// ── Sentry Error Handler (after routes, before custom errorHandler) ─
+if (env.SENTRY_DSN) {
+  Sentry.setupExpressErrorHandler(app);
+}
+
 // ── Error Handler (must be last) ─────────────────────────────
 app.use(errorHandler);
 
 // ── Start Server ─────────────────────────────────────────────
 const PORT = parseInt(env.PORT, 10);
 
-const startServer = async (): Promise<void> => {
+export const startServer = async (): Promise<void> => {
   await connectDB();
   initListingExpiryCron();
 
@@ -72,9 +79,11 @@ const startServer = async (): Promise<void> => {
   });
 };
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (env.NODE_ENV !== 'test' && require.main === module) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
 
 export default app;

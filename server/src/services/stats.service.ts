@@ -45,7 +45,7 @@ export const increment = (field: StatField, amount = 1): void => {
   PlatformStats.findOneAndUpdate(
     {},
     { $inc: { [field]: amount } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   ).catch((err) => {
     console.error(`Failed to increment platform stat ${field}:`, err.message);
   });
@@ -59,7 +59,7 @@ export const incrementSavings = (amount: number): void => {
   PlatformStats.findOneAndUpdate(
     {},
     { $inc: { estimatedSavings: amount } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   ).catch((err) => {
     console.error('Failed to increment estimatedSavings:', err.message);
   });

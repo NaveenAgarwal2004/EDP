@@ -65,7 +65,7 @@ export const LoginForm: React.FC = () => {
       <Input
         label="Campus Email Address"
         type="email"
-        placeholder="e.g. name@jecrc.ac.in"
+        placeholder="e.g. name@jecrcu.edu.in"
         leftIcon={<Mail className="w-4 h-4" />}
         error={errors.email?.message}
         {...register('email')}

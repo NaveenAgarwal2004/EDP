@@ -1,13 +1,12 @@
 import api from '@/lib/axios';
 import type { ApiResponse } from '@/types/api.types';
-import type { User } from '@/types/user.types';
+import type { MentorshipPreference, ProfileVisibility, User } from '@/types/user.types';
 
 export interface SignupPayload {
   name: string;
   email: string;
   password: string;
   phone?: string;
-  campus?: string;
   section?: string;
   referredBy?: string;
 }
@@ -25,6 +24,33 @@ export interface AuthResponseData {
 export interface SignupResponseData {
   email: string;
   campus: string;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  phone?: string;
+  section?: string;
+  school?: string;
+  course?: string;
+  semester?: string;
+  batch?: string;
+  specialization?: string;
+  skills?: string[];
+  interests?: string[];
+  bio?: string;
+  avatarUrl?: string;
+  mentorshipPreference?: MentorshipPreference;
+}
+
+export interface UpdatePrivacyPayload {
+  profileVisibility?: ProfileVisibility;
+  showPhone?: boolean;
+  showEmail?: boolean;
+}
+
+export interface DeleteAccountResponseData {
+  deletedAt: string;
+  retentionNote: string;
 }
 
 export const authApi = {
@@ -60,6 +86,23 @@ export const authApi = {
 
   getMe: async (): Promise<ApiResponse<User>> => {
     const response = await api.get<ApiResponse<User>>('/auth/me');
+    return response.data;
+  },
+
+  updateProfile: async (data: UpdateProfilePayload): Promise<ApiResponse<User>> => {
+    const response = await api.patch<ApiResponse<User>>('/auth/profile', data);
+    return response.data;
+  },
+
+  updatePrivacy: async (data: UpdatePrivacyPayload): Promise<ApiResponse<User>> => {
+    const response = await api.patch<ApiResponse<User>>('/auth/privacy', data);
+    return response.data;
+  },
+
+  deleteAccount: async (password: string): Promise<ApiResponse<DeleteAccountResponseData>> => {
+    const response = await api.delete<ApiResponse<DeleteAccountResponseData>>('/auth/account', {
+      data: { password },
+    });
     return response.data;
   },
 };

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Helmet } from 'react-helmet-async';
 import { PageWrapper } from '@/components/layout/PageWrapper';
+import { MetaTags } from '@/components/common/MetaTags';
+import { buildListingShareUrl } from '@/utils/buildShareUrl';
 import { listingsApi } from '@/features/listings/services/listingsApi';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { Button, Badge } from '@/components/ui';
@@ -103,26 +104,17 @@ export const ListingDetailPage: React.FC = () => {
     Acceptable: 'warning' as const,
   };
 
-  const canonicalUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const canonicalUrl = buildListingShareUrl(listing.id || listing._id || id || '');
 
   return (
     <PageWrapper>
-      {/* Dynamic Open Graph and Meta Tags per RULES and ARCHITECTURE */}
-      <Helmet>
-        <title>{`${listing.title} by ${listing.author} — ₹${listing.price} | CampusBookExchange`}</title>
-        <meta
-          name="description"
-          content={`Buy or rent "${listing.title}" for ₹${listing.price} from a verified student at ${listing.campus}. Condition: ${listing.condition}.`}
-        />
-        <meta property="og:title" content={`${listing.title} — ₹${listing.price}`} />
-        <meta
-          property="og:description"
-          content={`Available on ${listing.campus}. Exchange course books directly on campus!`}
-        />
-        {currentPhoto && <meta property="og:image" content={currentPhoto} />}
-        <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:type" content="article" />
-      </Helmet>
+      <MetaTags
+        title={`${listing.title} by ${listing.author} — ₹${listing.price}`}
+        description={`Buy or rent "${listing.title}" for ₹${listing.price} from a verified student at ${listing.campus}. Condition: ${listing.condition}.`}
+        image={currentPhoto || undefined}
+        url={canonicalUrl}
+        type="article"
+      />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Breadcrumb Navigation */}

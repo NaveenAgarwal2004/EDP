@@ -20,11 +20,12 @@ export const MyDemandRow: React.FC<MyDemandRowProps> = ({
   isDeleting = false,
 }) => {
   const demandId = demand.id || demand._id || '';
+  const [now] = React.useState(() => Date.now());
 
   const timeAgo = (dateStr: string) => {
-    const diff = Date.now() - new Date(dateStr).getTime();
+    const diff = now - new Date(dateStr).getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    if (days === 0) return 'Today';
+    if (days <= 0) return 'Today';
     if (days === 1) return 'Yesterday';
     return `${days} days ago`;
   };

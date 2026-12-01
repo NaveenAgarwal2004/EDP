@@ -5,7 +5,7 @@ import { Barcode, Search, CheckCircle2, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 
 interface IsbnLookupInputProps {
-  onBookFound: (book: BookMetadata) => void;
+  onBookFound: (book: BookMetadata, isbn: string) => void;
   defaultValue?: string;
 }
 
@@ -36,7 +36,7 @@ export const IsbnLookupInput: React.FC<IsbnLookupInputProps> = ({
     try {
       const response = await listingsApi.fetchByIsbn(cleanIsbn);
       if (response.success && response.data) {
-        onBookFound(response.data);
+        onBookFound(response.data, cleanIsbn);
         setLookupMessage({
           type: 'success',
           text: `Found: "${response.data.title}" by ${response.data.author}. Details auto-filled!`,

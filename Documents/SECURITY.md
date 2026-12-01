@@ -1,256 +1,81 @@
 # Security Requirements
-## CampusBookExchange
+## CampusBookExchange V2
 
 ---
 
-## 1. Authentication Security
+## 1. Authentication & Session Security
+
+### Domain & Verification Policy
+- Confirmed student email suffix: **`@jecrcu.edu.in`** (configured via `ALLOWED_EMAIL_DOMAINS` exact domain match; optional `CAMPUS_DOMAIN_MAP` maps domains to canonical campus names).
+- **Truthfulness Constraint:** Domain + OTP verification proves **inbox access** at that domain, not official university enrollment status.
+- Never allow `req.body.campus` on signup to override the domain-resolved campus.
 
 ### Password Hashing
-- bcrypt, salt rounds: **12**. Never store or log plaintext passwords.
-- Pre-save Mongoose hook handles hashing — password is never raw in any service.
+- `bcryptjs` with **12 salt rounds** (updated from V1's 10 rounds in Phase 1). Never log or return `passwordHash`.
 
 ### OTP Security
-- 6-digit numeric OTP generated with `crypto.randomInt(100000, 999999)`
-- OTP is **hashed with bcrypt (rounds: 10)** before storing in `emailVerifyOtp` field
-- Expiry: **10 minutes** from generation (`emailVerifyOtpExpiry`)
-- Compared with `bcrypt.compare(inputOtp, storedHashedOtp)` — never plaintext compare
-- OTP and its expiry are cleared from the user document immediately after successful verification
-- Maximum 3 resend attempts per hour per email (rate limited)
-- Never return `emailVerifyOtp` or `emailVerifyOtpExpiry` in any API response
+- 6-digit numeric OTP generated via `crypto.randomInt(100000, 999999)`.
+- Hashed with `bcryptjs` (10 rounds) before storing in `emailVerifyOtp`; expires in **10 minutes**; cleared immediately upon verification.
+- **Never include the OTP in the email subject line** (prevents lock-screen notification leakage).
+- Rate limited: `otpResendLimiter` max **3 requests / hour**.
 
-### Password Reset Token
-- Generated with `crypto.randomBytes(32).toString('hex')` — 64-char hex string
-- **Hashed with bcrypt (rounds: 10)** before storing in `passwordResetToken`
-- Expiry: **30 minutes** from generation
-- Token sent in URL: `https://app.com/reset-password?token=<raw_token>`
-- On reset: hash the incoming token, compare with stored hash, verify expiry
-- Token and expiry cleared immediately after successful reset
-- After reset, all existing JWTs for that user remain valid (MVP). v2: track JWT issued-at vs password-changed-at.
+### Password Reset Token & Session Revocation
+- 64-char hex token (`crypto.randomBytes(32).toString('hex')`), bcrypt-hashed before storage (`passwordResetToken`).
+- Expiry: **30 minutes** (aligns `auth.controller.ts` and `email.service.ts` with security spec).
+- On successful password reset, set `user.passwordChangedAt = new Date()` so all previously issued JWTs are rejected (`token.iat < passwordChangedAt`).
 
-### JWT
-- Signed with `JWT_SECRET` — minimum **64 characters**, cryptographically random
-- Generate: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`
-- Payload: `{ userId, role, campus }` only — no sensitive data
-- Expiry: `7d`
-- MVP: stored in `localStorage`. Known XSS risk — mitigated by helmet CSP + input sanitization + no `dangerouslySetInnerHTML`.
-- **v2:** Move to httpOnly cookies with refresh token rotation
+### JWT & Auth Middleware
+- Payload: `{ userId, role, campus }` (minimal claims). Expiry: `7d`.
+- `requireAuth` and `optionalAuth` must verify the user record in MongoDB (`isActive === true`, `isDeleted !== true`, and `iat >= passwordChangedAt`) and attach live `role`, `campus`, and `isEmailVerified`.
+- Suspended (`isActive: false`) or deleted (`isDeleted: true`) users must receive `401`/`403` immediately even with an unexpired token.
 
-### Rate Limiting
-```ts
-// Auth routes (signup, login, forgot-password)
-rateLimit({ windowMs: 15 * 60 * 1000, max: 5 })
-
-// OTP resend
-rateLimit({ windowMs: 60 * 60 * 1000, max: 3 })
-
-// Search
-rateLimit({ windowMs: 60 * 1000, max: 30 })
-
-// ISBN lookup
-rateLimit({ windowMs: 60 * 1000, max: 10 })
-
-// Upload
-rateLimit({ windowMs: 60 * 1000, max: 5 })
-```
+### Account Deletion & Retention
+- `DELETE /api/v1/auth/account` marks `isDeleted: true`, `isActive: false`, `deletedAt: new Date()`, revokes sessions, and anonymizes personal identifiers (`name`, `email`, `phone`, `bio`, `avatarUrl`) while retaining anonymized transaction/audit references required for active rental disputes and moderation integrity.
 
 ---
 
-## 2. Authorization
+## 2. Authorization, Privacy & Campus Isolation
 
-### Ownership Checks (Service Layer)
-```ts
-const listing = await Listing.findOne({ _id: id, isDeleted: false });
-if (!listing) throw new ApiError(404, 'Listing not found');
-if (listing.lister.toString() !== req.user.userId) throw new ApiError(403, 'Not authorized');
-```
+### Server-Side Campus Isolation
+- Authenticated list/search/detail endpoints must scope strictly to `req.user.campus` — never let `?campus=` query parameters override `req.user.campus` (admin routes exempt).
+- `GET /api/v1/listings/:id` and `PATCH /api/v1/listings/:id/contact` must enforce campus isolation when the listing belongs to a different campus.
 
-### Middleware Stack (per route)
-- `authMiddleware` — verifies JWT, attaches `req.user = { userId, role, campus }`
-- `emailVerifiedMiddleware` — checks `req.user.isEmailVerified` (for listing creation + contact access)
-- `adminMiddleware` — checks `req.user.role === 'admin'`
-- Admin routes: **both** `authMiddleware` + `adminMiddleware`
-- Listing/demand creation: **both** `authMiddleware` + `emailVerifiedMiddleware`
+### Contact Info & Privacy Protection
+- `GET /api/v1/listings` (feed) never includes `lister.phone` or `lister.email`.
+- `GET /api/v1/demands` never exposes `requester.phone` to unauthenticated or unverified callers; phone/contact sharing respects user privacy flags (`showPhone`, `showEmail`, `profileVisibility`).
+- Only authenticated, email-verified, same-campus users can view seller contact details (subject to seller privacy controls).
 
-### Contact Info Gating
-- Lister's phone and email: **never** in `GET /api/v1/listings` (list view)
-- Only in `GET /api/v1/listings/:id` when `req.user` exists and `req.user.isEmailVerified === true`
-- Service selects contact info conditionally:
-```ts
-const fields = includeContact
-  ? 'name phone email'
-  : 'name';   // never phone/email for unauth or unverified
-listing.lister = await User.findById(listing.lister).select(fields);
-```
-
-### Campus Scoping
-- `campus` included in JWT payload — no extra DB lookup per request
-- Every listing/demand query enforced at service layer:
-```ts
-// Never bypass this
-const filter = { campus: req.user.campus, isDeleted: false, ...additionalFilters };
-```
-- Admin routes exempt from campus scope (they see all campuses)
+### Ownership, Actor Transitions & Entitlements (V2)
+- Ownership checks happen in the **service layer** (`listing`, `demand`, `rental`, `mentorship`, `resource`, `campus-guide`).
+- Rental and mentorship state transitions must enforce **actor-specific** permissions and **atomic concurrency locks** (`findOneAndUpdate` / transaction) so two concurrent requests cannot double-book the same listing or mentor slot.
+- **Campus Plus / Premium Resources:** Server-side `entitlement.middleware.ts` checks `UserMembership` status/expiry and deducts `SessionCreditLedger` atomically. Client-side state can never grant entitlements.
 
 ---
 
-## 3. Input Validation & Sanitization
-
-### Zod (All Mutating Routes)
-```ts
-export const validate = (schema: ZodSchema) => (req, res, next) => {
-  const result = schema.safeParse(req.body);
-  if (!result.success) {
-    return res.status(400).json(apiResponse(false, 'Validation failed', result.error.flatten()));
-  }
-  req.body = result.data;  // Clean typed data replaces raw body
-  next();
-};
-```
-
-### NoSQL Injection
-```ts
-import mongoSanitize from 'express-mongo-sanitize';
-app.use(mongoSanitize());  // Strips $ and . from req.body, req.query, req.params
-```
-
-### XSS
-- `helmet()` sets Content-Security-Policy
-- React renders user content as text by default — no `dangerouslySetInnerHTML` anywhere
-- Mongoose `trim: true` on all String fields
-- Course code auto-uppercased server-side: `courseCode: value.toUpperCase()`
+## 3. Input Validation, File Upload & NoSQL/XSS Protection
+- All mutating routes use Zod (`validate(schema)`) and validate MongoDB `ObjectId` route params (`mongoose.Types.ObjectId.isValid(id)` → `400`).
+- **Express 5 NoSQL Sanitization:** Run `mongoSanitize.sanitize(req.body)`, `mongoSanitize.sanitize(req.params)`, and `mongoSanitize.sanitize(req.query)` in-place inside middleware (never `app.use(mongoSanitize())` which fails on Express 5's read-only `req.query` getter).
+- **Uploads (Images & Academic PDFs):**
+  - `multer.memoryStorage()`, size caps (5MB images, max 3 images; bounded PDF cap for resources).
+  - Validate **both MIME type and magic-byte file signatures** before forwarding to storage (Phase 5).
+  - Restrict listing `images[]` URLs to trusted Cloudinary/Open Library origins rather than arbitrary external URLs.
+  - Gated/premium resources must use protected storage or backend-authorized expiring/proxied downloads — never expose raw public URLs.
 
 ---
 
-## 4. HTTP Security Headers
-
-```ts
-import helmet from 'helmet';
-app.use(helmet());
-// Sets: CSP, X-Frame-Options: DENY, X-Content-Type-Options: nosniff,
-//       Strict-Transport-Security, Referrer-Policy: no-referrer
-```
+## 4. HTTP Headers, CORS, Rate Limiting & Error Tracking
+- `helmet()` active; `cors({ origin: env.FRONTEND_URL, credentials: true })` (no wildcard).
+- Rate limiters: `authLimiter` (5 / 15m), `otpResendLimiter` (3 / 1h), `searchLimiter` (30 / 1m), `isbnLimiter` (10 / 1m), `uploadLimiter` (5 / 1m), `generalLimiter` (100 / 15m), plus AI endpoint limiter (Phase 8).
+- **Sentry Ordering:** `Sentry.setupExpressErrorHandler(app)` must be registered **after** `/api/v1` routes and **before** `errorHandler`. Never send passwords, OTPs, tokens, phone numbers, or raw PII to Sentry or external AI APIs.
 
 ---
 
-## 5. CORS
-
-```ts
-app.use(cors({
-  origin: process.env.FRONTEND_URL,   // Exact Vercel URL, no wildcard
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-}));
-```
-
----
-
-## 6. File Upload Security
-
-| Check | Rule |
-|---|---|
-| MIME type | `image/jpeg`, `image/png`, `image/webp` only |
-| File size | Max **5MB** per file |
-| File count | Max **3 files** per request |
-| Storage | `multer.memoryStorage()` — never written to server disk |
-| Destination | Streamed directly to Cloudinary |
-
-```ts
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 3 },
-  fileFilter: (req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    if (allowed.includes(file.mimetype)) cb(null, true);
-    else cb(new ApiError(400, 'Only JPEG, PNG, and WebP images are allowed'));
-  },
-});
-```
-
----
-
-## 7. Environment & Secrets
-
-### Rules
-- `.env` in `.gitignore` — never committed
-- `.env.example` committed — placeholder values only
-- `config/env.ts` validates all required vars at startup (Zod) — server crashes fast if missing
-- Never log env variable values — not even in dev
-- Client-side: only `VITE_` prefixed vars. Zero server secrets in frontend code.
-
-### Sensitive Fields — Never in API Responses
-Add to all user query selects:
-```
--passwordHash -emailVerifyOtp -emailVerifyOtpExpiry -passwordResetToken -passwordResetExpiry
-```
-
----
-
-## 8. Database Security
-
-### MongoDB Atlas
-- [ ] IP whitelist: **only Render's outbound IP** (not `0.0.0.0/0`)
-- [ ] Dedicated DB user: `readWrite` on `campusbookexchange` database only — never the Atlas admin
-- [ ] Enable Atlas automated daily backups
-
-### Mongoose Patterns
-```ts
-// Always exclude sensitive fields
-User.findById(id).select('-passwordHash -emailVerifyOtp -passwordResetToken');
-
-// Lean for read-only
-Listing.find(filter).lean();
-
-// Populate only what's needed
-Listing.findById(id).populate('lister', 'name phone email');
-```
-
----
-
-## 9. Email Security
-
-- Gmail App Password (not the account password) in `EMAIL_APP_PASSWORD`
-- OTP emails: **do not include the OTP in the subject line** (visible in phone notifications)
-- Password reset links expire in 30 minutes and are one-time use
-- Never send lister's contact info via email — send only a "someone is interested" notification
-- Email sending errors are logged but never exposed to the client response
-
----
-
-## 10. Sentry Error Tracking
-
-Backend:
-```ts
-import * as Sentry from '@sentry/node';
-Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.NODE_ENV });
-// Add before errorHandler:
-app.use(Sentry.Handlers.requestHandler());
-app.use(Sentry.Handlers.errorHandler());
-```
-
-Frontend:
-```ts
-import * as Sentry from '@sentry/react';
-Sentry.init({ dsn: import.meta.env.VITE_SENTRY_DSN, integrations: [Sentry.browserTracingIntegration()] });
-```
-
-Never capture: passwords, OTPs, tokens, phone numbers, or full email addresses in Sentry events.
-
----
-
-## 11. Production Checklist
-
-### Before Going Live
-- [ ] `NODE_ENV=production` on Render
-- [ ] `JWT_SECRET` is fresh 64-char random string (not the dev placeholder)
-- [ ] `FRONTEND_URL` is exact Vercel production URL (no trailing slash)
-- [ ] MongoDB Atlas IP whitelist set to Render IP
-- [ ] Cloudinary folder named `campus-book-exchange/listings` exists
-- [ ] `helmet()` active
-- [ ] `express-mongo-sanitize()` active
-- [ ] Rate limiters active on all route groups
-- [ ] No `console.log` in any production code path
-- [ ] `errorHandler.ts` hides stack traces in production
-- [ ] Sentry DSNs set on both Vercel (VITE_SENTRY_DSN) and Render (SENTRY_DSN)
-- [ ] UptimeRobot pinging `/api/health` every 5 minutes
-- [ ] `.env` not committed; `.env.example` up to date
-- [ ] `select(...)` excluding sensitive fields verified on all user-returning endpoints
+## 5. Production Checklist
+- [ ] `NODE_ENV=production`, fresh 64+ char `JWT_SECRET`, exact `FRONTEND_URL`
+- [ ] `ALLOWED_EMAIL_DOMAINS=jecrcu.edu.in` verified
+- [ ] Atlas IP restriction / dedicated least-privilege DB user + backups verified
+- [ ] Email SMTP / Resend / Brevo deliverability verified (no OTP in subject)
+- [ ] `Sentry.setupExpressErrorHandler` registered after routes; stack traces hidden in production
+- [ ] All user-returning queries explicitly `.select('-passwordHash -emailVerifyOtp -emailVerifyOtpExpiry -passwordResetToken -passwordResetExpiry')`
+- [ ] Protected resources gated server-side; copyright takedown tested
+- [ ] Automated CI security & authorization tests passing

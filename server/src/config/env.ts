@@ -30,8 +30,9 @@ const envSchema = z.object({
   ADMIN_EMAIL: z.string().email('ADMIN_EMAIL must be a valid email'),
 
   // Campus
-  ALLOWED_EMAIL_DOMAINS: z.string().min(1, 'ALLOWED_EMAIL_DOMAINS is required'),
+  ALLOWED_EMAIL_DOMAINS: z.string().min(1, 'ALLOWED_EMAIL_DOMAINS is required').default('jecrcu.edu.in'),
   DEFAULT_CAMPUS_NAME: z.string().default('JECRC University'),
+  CAMPUS_DOMAIN_MAP: z.string().optional(),
 
   // CORS
   FRONTEND_URL: z.string().url('FRONTEND_URL must be a valid URL'),

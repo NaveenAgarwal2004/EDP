@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, ShieldCheck, Heart } from 'lucide-react';
 
 export const Footer: React.FC = () => {
+  const [currentYear] = React.useState(() => new Date().getFullYear());
   return (
     <footer className="bg-white border-t border-slate-200 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -66,7 +67,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-          <p>© {new Date().getFullYear()} CampusBookExchange. Built for campus students.</p>
+          <p>© {currentYear} CampusBookExchange. Built for campus students.</p>
           <p className="flex items-center gap-1">
             Made with <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500 inline" /> for college education
           </p>

@@ -54,8 +54,6 @@ export function useLocalStorage<T>(
   }, [key, initialValue]);
 
   useEffect(() => {
-    setStoredValue(readValue());
-
     const handleStorageChange = () => {
       setStoredValue(readValue());
     };

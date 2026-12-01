@@ -1,16 +1,23 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { PageWrapper } from '@/components/layout/PageWrapper';
+import { MetaTags } from '@/components/common/MetaTags';
+import { Pagination } from '@/components/common/Pagination';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import {
-  adminApi,
+  useAdminUsers,
+  useAdminListings,
+  useAdminDemands,
+  useAdminReports,
+  useToggleUserActive,
+  useToggleUserVerified,
+  useAdminDeleteListing,
+  useResolveReport,
   AdminUsersTable,
   AdminListingsTable,
   AdminReportsTable,
   AdminDemandsTable,
-  type AdminUser,
-  type AdminListing,
-  type AdminDemand,
-  type AdminReport,
 } from '@/features/admin';
+import { useDebounce } from '@/hooks/useDebounce';
 import { Button, Input } from '@/components/ui';
 import { Spinner } from '@/components/ui/Spinner';
 import {
@@ -20,8 +27,6 @@ import {
   ShieldAlert,
   Search,
   RefreshCw,
-  ChevronLeft,
-  ChevronRight,
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
@@ -33,32 +38,30 @@ type AdminTab = 'users' | 'listings' | 'demands' | 'reports';
 export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('reports');
   const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 400);
   const [campusFilter, setCampusFilter] = useState('');
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
+  const [actionMessage, setActionMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
-  // Data states
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [listings, setListings] = useState<AdminListing[]>([]);
-  const [demands, setDemands] = useState<AdminDemand[]>([]);
-  const [reports, setReports] = useState<AdminReport[]>([]);
+  const queryParams = {
+    page,
+    limit: 15,
+    q: debouncedSearch || undefined,
+    campus: campusFilter || undefined,
+  };
 
-  // Loading & Action states
-  const [isLoading, setIsLoading] = useState(true);
-  const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
-    null
-  );
+  const reportsQuery = useAdminReports(activeTab === 'reports' ? queryParams : { page: 1, limit: 15 });
+  const listingsQuery = useAdminListings(activeTab === 'listings' ? queryParams : undefined);
+  const demandsQuery = useAdminDemands(activeTab === 'demands' ? queryParams : undefined);
+  const usersQuery = useAdminUsers(activeTab === 'users' ? queryParams : undefined);
 
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchTerm);
-      setPage(1);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [searchTerm]);
+  const toggleActiveMutation = useToggleUserActive();
+  const toggleVerifiedMutation = useToggleUserVerified();
+  const deleteListingMutation = useAdminDeleteListing();
+  const resolveReportMutation = useResolveReport();
 
   const showNotification = (type: 'success' | 'error', text: string) => {
     setActionMessage({ type, text });
@@ -67,61 +70,36 @@ export const AdminPage: React.FC = () => {
     }, 4000);
   };
 
-  // Fetch data depending on activeTab
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const params = {
-        page,
-        limit: 15,
-        q: debouncedSearch || undefined,
-        campus: campusFilter || undefined,
-      };
-
-      if (activeTab === 'users') {
-        const res = await adminApi.getUsers(params);
-        setUsers(res.data.items);
-        setTotalPages(res.data.pagination.totalPages);
-        setTotalItems(res.data.pagination.total);
-      } else if (activeTab === 'listings') {
-        const res = await adminApi.getListings(params);
-        setListings(res.data.items);
-        setTotalPages(res.data.pagination.totalPages);
-        setTotalItems(res.data.pagination.total);
-      } else if (activeTab === 'demands') {
-        const res = await adminApi.getDemands(params);
-        setDemands(res.data.items);
-        setTotalPages(res.data.pagination.totalPages);
-        setTotalItems(res.data.pagination.total);
-      } else if (activeTab === 'reports') {
-        const res = await adminApi.getReports(params);
-        setReports(res.data.items);
-        setTotalPages(res.data.pagination.totalPages);
-        setTotalItems(res.data.pagination.total);
-      }
-    } catch {
-      showNotification('error', 'Failed to load records from server.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [activeTab, page, debouncedSearch, campusFilter]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  // Tab switch resets pagination
   const handleTabChange = (tab: AdminTab) => {
     setActiveTab(tab);
     setPage(1);
     setSearchTerm('');
   };
 
-  // Action handlers
+  const activeQuery =
+    activeTab === 'reports'
+      ? reportsQuery
+      : activeTab === 'listings'
+      ? listingsQuery
+      : activeTab === 'demands'
+      ? demandsQuery
+      : usersQuery;
+
+  const isLoading = activeQuery.isLoading || activeQuery.isFetching;
+  const pagination = activeQuery.data?.data?.pagination;
+  const totalPages = pagination?.totalPages || 1;
+  const totalItems = pagination?.total || 0;
+
+  const reports = reportsQuery.data?.data?.items || [];
+  const listings = listingsQuery.data?.data?.items || [];
+  const demands = demandsQuery.data?.data?.items || [];
+  const users = usersQuery.data?.data?.items || [];
+
+  const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
+
   const handleToggleUserActive = async (id: string) => {
     try {
-      const res = await adminApi.toggleUserActive(id);
-      setUsers((prev) => prev.map((u) => (u._id === id ? res.data : u)));
+      const res = await toggleActiveMutation.mutateAsync(id);
       showNotification(
         'success',
         `User account ${res.data.isActive ? 'reactivated' : 'suspended'} successfully.`
@@ -133,8 +111,7 @@ export const AdminPage: React.FC = () => {
 
   const handleToggleUserVerify = async (id: string) => {
     try {
-      const res = await adminApi.toggleUserVerified(id);
-      setUsers((prev) => prev.map((u) => (u._id === id ? res.data : u)));
+      const res = await toggleVerifiedMutation.mutateAsync(id);
       showNotification(
         'success',
         `User email ${res.data.isEmailVerified ? 'verified' : 'unverified'} successfully.`
@@ -144,19 +121,14 @@ export const AdminPage: React.FC = () => {
     }
   };
 
-  const handleDeleteListing = async (id: string, hard: boolean = false) => {
+  const handleDeleteListing = async (id: string, hard = false) => {
     const confirmText = hard
       ? 'Permanently delete this listing? This cannot be undone.'
       : 'Remove this listing from public display?';
     if (!window.confirm(confirmText)) return;
 
     try {
-      await adminApi.deleteListing(id, hard);
-      setListings((prev) =>
-        hard
-          ? prev.filter((item) => item._id !== id)
-          : prev.map((item) => (item._id === id ? { ...item, isDeleted: true } : item))
-      );
+      await deleteListingMutation.mutateAsync({ id, hard });
       showNotification('success', 'Listing removed from marketplace.');
     } catch {
       showNotification('error', 'Failed to remove listing.');
@@ -165,18 +137,17 @@ export const AdminPage: React.FC = () => {
 
   const handleResolveReport = async (id: string, status: 'resolved' | 'dismissed') => {
     try {
-      const res = await adminApi.resolveReport(id, status);
-      setReports((prev) => prev.map((r) => (r._id === id ? res.data : r)));
+      await resolveReportMutation.mutateAsync({ id, status });
       showNotification('success', `Report marked as ${status}.`);
     } catch {
       showNotification('error', 'Failed to update report status.');
     }
   };
 
-  const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
-
   return (
     <PageWrapper>
+      <MetaTags title="Campus Admin Console" />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Admin Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
@@ -204,7 +175,7 @@ export const AdminPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => fetchData()}
+              onClick={() => activeQuery.refetch()}
               disabled={isLoading}
               className="text-xs text-slate-600"
             >
@@ -232,6 +203,7 @@ export const AdminPage: React.FC = () => {
               <span>{actionMessage.text}</span>
             </div>
             <button
+              type="button"
               onClick={() => setActionMessage(null)}
               className="text-slate-400 hover:text-slate-600 text-xs"
             >
@@ -243,6 +215,7 @@ export const AdminPage: React.FC = () => {
         {/* Navigation Tabs */}
         <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-2">
           <button
+            type="button"
             onClick={() => handleTabChange('reports')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'reports'
@@ -260,6 +233,7 @@ export const AdminPage: React.FC = () => {
           </button>
 
           <button
+            type="button"
             onClick={() => handleTabChange('listings')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'listings'
@@ -272,6 +246,7 @@ export const AdminPage: React.FC = () => {
           </button>
 
           <button
+            type="button"
             onClick={() => handleTabChange('demands')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'demands'
@@ -284,6 +259,7 @@ export const AdminPage: React.FC = () => {
           </button>
 
           <button
+            type="button"
             onClick={() => handleTabChange('users')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'users'
@@ -304,7 +280,10 @@ export const AdminPage: React.FC = () => {
               type="text"
               placeholder={`Search ${activeTab}...`}
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setPage(1);
+              }}
               className="pl-9 h-9 text-xs bg-white border-slate-200 w-full"
             />
           </div>
@@ -333,7 +312,12 @@ export const AdminPage: React.FC = () => {
         </div>
 
         {/* Tab Content */}
-        {isLoading ? (
+        {activeQuery.isError ? (
+          <ErrorMessage
+            message="Failed to load administrative records from server."
+            onRetry={() => activeQuery.refetch()}
+          />
+        ) : isLoading ? (
           <div className="py-24 flex flex-col items-center justify-center text-slate-400">
             <Spinner size="lg" />
             <p className="mt-3 text-xs font-medium">Fetching administrative records...</p>
@@ -344,6 +328,7 @@ export const AdminPage: React.FC = () => {
               <AdminReportsTable
                 reports={reports}
                 onResolveReport={handleResolveReport}
+                isResolving={resolveReportMutation.isPending}
               />
             )}
 
@@ -351,6 +336,7 @@ export const AdminPage: React.FC = () => {
               <AdminListingsTable
                 listings={listings}
                 onDeleteListing={handleDeleteListing}
+                isDeleting={deleteListingMutation.isPending}
               />
             )}
 
@@ -361,6 +347,8 @@ export const AdminPage: React.FC = () => {
                 users={users}
                 onToggleActive={handleToggleUserActive}
                 onToggleVerify={handleToggleUserVerify}
+                isTogglingActive={toggleActiveMutation.isPending}
+                isTogglingVerify={toggleVerifiedMutation.isPending}
               />
             )}
           </div>
@@ -368,35 +356,15 @@ export const AdminPage: React.FC = () => {
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-between border-t border-slate-200 pt-4">
-            <div className="text-xs text-slate-500">
-              Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> ({totalItems}{' '}
-              results)
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1 || isLoading}
-                className="h-8 px-2.5 text-xs text-slate-700"
-              >
-                <ChevronLeft className="w-3.5 h-3.5 mr-1" />
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages || isLoading}
-                className="h-8 px-2.5 text-xs text-slate-700"
-              >
-                Next
-                <ChevronRight className="w-3.5 h-3.5 ml-1" />
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            hasNext={pagination?.hasNext}
+            hasPrev={pagination?.hasPrev}
+            onPageChange={setPage}
+            itemLabel="results"
+          />
         )}
       </div>
     </PageWrapper>

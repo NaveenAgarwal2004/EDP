@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import cron from 'node-cron';
 import Listing from '../models/Listing.model';
 import DemandPost from '../models/DemandPost.model';
@@ -49,34 +50,43 @@ export const runListingExpiryJob = async (): Promise<ExpiryJobReport> => {
     );
     expiredDemands = expireDemandsResult.modifiedCount;
 
-    // 3. Send renewal reminders for listings expiring in the next 15 days (14 to 15 day window)
+    // 3. Send one-time renewal reminders for active listings expiring within 15 days
     const fifteenDaysFromNow = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
-    const fourteenDaysFromNow = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
 
     const expiringListings = await Listing.find({
       status: 'active',
       isDeleted: false,
+      expiryReminderSentAt: null,
       expiresAt: {
-        $gte: fourteenDaysFromNow,
+        $gt: now,
         $lte: fifteenDaysFromNow,
       },
     }).populate('lister', 'name email');
 
+    const remindedIds: mongoose.Types.ObjectId[] = [];
     for (const listing of expiringListings) {
-      const lister = (listing.lister as unknown) as { name: string; email: string };
+      const lister = listing.lister as unknown as { name?: string; email?: string };
       if (lister?.email) {
         const daysLeft = Math.ceil(
           (listing.expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
         );
         sendExpiryReminder(
           lister.email,
-          lister.name,
+          lister.name || 'Student',
           listing.title,
           daysLeft,
           listing._id.toString()
         );
+        remindedIds.push(listing._id);
         remindersSent += 1;
       }
+    }
+
+    if (remindedIds.length > 0) {
+      await Listing.updateMany(
+        { _id: { $in: remindedIds } },
+        { $set: { expiryReminderSentAt: now } }
+      );
     }
 
     console.info(
@@ -90,7 +100,7 @@ export const runListingExpiryJob = async (): Promise<ExpiryJobReport> => {
 };
 
 /**
- * Initialize cron schedule: Daily at 06:00 AM IST (00:30 UTC).
+ * Initialize cron schedule: Daily at 06:00 AM IST.
  */
 export const initListingExpiryCron = (): void => {
   if (env.NODE_ENV !== 'production' && env.ENABLE_CRON !== 'true') {
@@ -98,10 +108,13 @@ export const initListingExpiryCron = (): void => {
     return;
   }
 
-  // 00:30 UTC = 06:00 AM IST
-  cron.schedule('30 0 * * *', async () => {
-    await runListingExpiryJob();
-  });
+  cron.schedule(
+    '0 6 * * *',
+    async () => {
+      await runListingExpiryJob();
+    },
+    { timezone: 'Asia/Kolkata' }
+  );
 
   console.info('⏰ [Cron] Listing expiry cron scheduled: Daily at 06:00 AM IST');
 };

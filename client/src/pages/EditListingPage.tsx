@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Helmet } from 'react-helmet-async';
 import { PageWrapper } from '@/components/layout/PageWrapper';
-import { listingsApi } from '@/features/listings/services/listingsApi';
+import { MetaTags } from '@/components/common/MetaTags';
+import { useListing, useUpdateListing } from '@/features/listings/hooks/useListings';
 import { listingFormSchema, type ListingFormData } from '@/features/listings/schemas/listingSchemas';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { Input, Select, Button } from '@/components/ui';
@@ -16,9 +16,10 @@ export const EditListingPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-
-  const [isLoadingListing, setIsLoadingListing] = useState(true);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const { data: listingRes, isLoading: isLoadingListing, isError: isFetchError } = useListing(id);
+  const updateListingMutation = useUpdateListing(id || '');
 
   const {
     register,
@@ -34,48 +35,36 @@ export const EditListingPage: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!id) return;
+    const listing = listingRes?.data;
+    if (!listing) return;
 
-    listingsApi
-      .getListingById(id)
-      .then((res) => {
-        const listing = res.data;
-        const listerId = listing.lister?.id || (listing.lister as any)?._id;
+    const listerId = listing.lister?.id || listing.lister?._id;
+    if (user && listerId && user.id !== listerId) {
+      navigate('/dashboard');
+      return;
+    }
 
-        // Verify ownership
-        if (user && listerId && user.id !== listerId) {
-          navigate('/dashboard');
-          return;
-        }
-
-        reset({
-          title: listing.title,
-          author: listing.author,
-          isbn: listing.isbn || '',
-          edition: listing.edition || '',
-          courseCode: listing.courseCode || '',
-          semester: listing.semester || '',
-          condition: listing.condition,
-          type: listing.type,
-          price: listing.price,
-          location: listing.location,
-          images: listing.images || [],
-        });
-      })
-      .catch(() => {
-        setServerError('Could not fetch listing details');
-      })
-      .finally(() => {
-        setIsLoadingListing(false);
-      });
-  }, [id, user, reset, navigate]);
+    reset({
+      title: listing.title,
+      author: listing.author,
+      isbn: listing.isbn || '',
+      edition: listing.edition || '',
+      courseCode: listing.courseCode || '',
+      semester: listing.semester || '',
+      condition: listing.condition,
+      type: listing.type,
+      price: listing.price,
+      location: listing.location,
+      images: listing.images || [],
+    });
+  }, [listingRes, user, reset, navigate]);
 
   const onSubmit = async (data: ListingFormData) => {
     if (!id) return;
     setServerError(null);
 
     try {
-      await listingsApi.updateListing(id, {
+      await updateListingMutation.mutateAsync({
         title: data.title,
         author: data.author,
         isbn: data.isbn || undefined,
@@ -99,6 +88,8 @@ export const EditListingPage: React.FC = () => {
     }
   };
 
+  const displayError = serverError || (isFetchError ? 'Could not fetch listing details' : null);
+
   if (isLoadingListing) {
     return (
       <PageWrapper>
@@ -112,9 +103,7 @@ export const EditListingPage: React.FC = () => {
 
   return (
     <PageWrapper>
-      <Helmet>
-        <title>Edit Listing — CampusBookExchange</title>
-      </Helmet>
+      <MetaTags title="Edit Listing" />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
         <button
@@ -137,10 +126,10 @@ export const EditListingPage: React.FC = () => {
 
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            {serverError && (
+            {displayError && (
               <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{serverError}</span>
+                <span>{displayError}</span>
               </div>
             )}
 

@@ -7,6 +7,9 @@ import {
   forgotPassword,
   resetPassword,
   getMe,
+  updateProfile,
+  updatePrivacy,
+  deleteAccount,
 } from '../../controllers/auth.controller';
 import { validate } from '../../middleware/validate.middleware';
 import { requireAuth } from '../../middleware/auth.middleware';
@@ -19,6 +22,9 @@ import {
   resendOtpSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  updateProfileSchema,
+  updatePrivacySchema,
+  deleteAccountSchema,
 } from '../../schemas/auth.schema';
 
 const router = Router();
@@ -40,7 +46,10 @@ router.post(
 );
 router.post('/reset-password', validate(resetPasswordSchema), asyncHandler(resetPassword));
 
-// Current user profile
+// Current user profile, privacy & deletion
 router.get('/me', requireAuth, asyncHandler(getMe));
+router.patch('/profile', requireAuth, validate(updateProfileSchema), asyncHandler(updateProfile));
+router.patch('/privacy', requireAuth, validate(updatePrivacySchema), asyncHandler(updatePrivacy));
+router.delete('/account', requireAuth, validate(deleteAccountSchema), asyncHandler(deleteAccount));
 
 export default router;

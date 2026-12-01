@@ -1,13 +1,17 @@
 import rateLimit from 'express-rate-limit';
 
+const shouldSkipLimiter = (): boolean =>
+  process.env.NODE_ENV === 'test' && process.env.ENABLE_TEST_RATE_LIMIT !== 'true';
+
 /**
  * Rate limiters configured per SECURITY.md specifications.
  */
 
 // Auth routes: signup, login, forgot-password
 export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 15 * 60 * 1000,
   max: 5,
+  skip: shouldSkipLimiter,
   message: { success: false, message: 'Too many attempts. Please try again in 15 minutes.', data: null },
   standardHeaders: true,
   legacyHeaders: false,
@@ -15,8 +19,9 @@ export const authLimiter = rateLimit({
 
 // OTP resend
 export const otpResendLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
+  windowMs: 60 * 60 * 1000,
   max: 3,
+  skip: shouldSkipLimiter,
   message: { success: false, message: 'Too many OTP requests. Please try again in 1 hour.', data: null },
   standardHeaders: true,
   legacyHeaders: false,
@@ -24,8 +29,9 @@ export const otpResendLimiter = rateLimit({
 
 // Search
 export const searchLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
+  windowMs: 60 * 1000,
   max: 30,
+  skip: shouldSkipLimiter,
   message: { success: false, message: 'Too many search requests. Please slow down.', data: null },
   standardHeaders: true,
   legacyHeaders: false,
@@ -33,8 +39,9 @@ export const searchLimiter = rateLimit({
 
 // ISBN lookup
 export const isbnLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
+  windowMs: 60 * 1000,
   max: 10,
+  skip: shouldSkipLimiter,
   message: { success: false, message: 'Too many ISBN lookups. Please slow down.', data: null },
   standardHeaders: true,
   legacyHeaders: false,
@@ -42,8 +49,9 @@ export const isbnLimiter = rateLimit({
 
 // Upload
 export const uploadLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
+  windowMs: 60 * 1000,
   max: 5,
+  skip: shouldSkipLimiter,
   message: { success: false, message: 'Too many uploads. Please slow down.', data: null },
   standardHeaders: true,
   legacyHeaders: false,
@@ -51,8 +59,9 @@ export const uploadLimiter = rateLimit({
 
 // General API limiter
 export const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 15 * 60 * 1000,
   max: 100,
+  skip: shouldSkipLimiter,
   message: { success: false, message: 'Too many requests. Please try again later.', data: null },
   standardHeaders: true,
   legacyHeaders: false,

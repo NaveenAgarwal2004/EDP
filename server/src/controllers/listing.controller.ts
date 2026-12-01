@@ -10,11 +10,19 @@ import {
   softDeleteListing,
   markStatus,
   renewListing,
+  recordContactIntent,
 } from '../services/listing.service';
-import Listing from '../models/Listing.model';
-import User from '../models/User.model';
-import { sendContactNotification } from '../services/email.service';
 import { env } from '../config/env';
+
+const resolveEffectiveCampus = (req: Request): string => {
+  if (req.user) {
+    if (req.user.role === 'admin' && typeof req.query.campus === 'string' && req.query.campus.trim()) {
+      return req.query.campus.trim();
+    }
+    return req.user.campus;
+  }
+  return env.DEFAULT_CAMPUS_NAME;
+};
 
 /**
  * POST /api/v1/listings
@@ -32,7 +40,7 @@ export const createListingHandler = async (req: Request, res: Response): Promise
  * GET /api/v1/listings
  */
 export const getListingsHandler = async (req: Request, res: Response): Promise<void> => {
-  const campus = (req.query.campus as string) || req.user?.campus || env.DEFAULT_CAMPUS_NAME;
+  const campus = resolveEffectiveCampus(req);
   const page = parseInt(req.query.page as string, 10) || 1;
   const limit = parseInt(req.query.limit as string, 10) || 12;
   const courseCode = req.query.courseCode as string | undefined;
@@ -70,9 +78,11 @@ export const getMyListingsHandler = async (req: Request, res: Response): Promise
  */
 export const getListingByIdHandler = async (req: Request, res: Response): Promise<void> => {
   const id = req.params.id as string;
-  const includeContact = !!(req.user && req.user.isEmailVerified);
-
-  const listing = await getListingById(id, includeContact);
+  const listing = await getListingById(id, {
+    campus: req.user?.campus,
+    role: req.user?.role,
+    isEmailVerified: req.user?.isEmailVerified,
+  });
   res.status(200).json(apiResponse(true, 'Listing details retrieved', listing));
 };
 
@@ -131,7 +141,6 @@ export const renewListingHandler = async (req: Request, res: Response): Promise<
 
 /**
  * PATCH /api/v1/listings/:id/contact
- * Increment contactCount and send notification email to seller.
  */
 export const contactSellerHandler = async (req: Request, res: Response): Promise<void> => {
   if (!req.user) {
@@ -139,27 +148,6 @@ export const contactSellerHandler = async (req: Request, res: Response): Promise
   }
 
   const id = req.params.id as string;
-  const listing = await Listing.findById(id).populate('lister', 'name email phone');
-
-  if (!listing || listing.isDeleted) {
-    throw new ApiError(404, 'Listing not found');
-  }
-
-  listing.contactCount += 1;
-  await listing.save();
-
-  const lister = (listing.lister as unknown) as { name: string; email: string; phone?: string };
-  const buyer = await User.findById(req.user.userId).select('name phone');
-
-  if (lister?.email) {
-    sendContactNotification(
-      lister.email,
-      lister.name,
-      listing.title,
-      buyer?.name || 'A fellow student',
-      buyer?.phone
-    );
-  }
-
+  await recordContactIntent(id, req.user.userId, req.user.campus, req.user.role);
   res.status(200).json(apiResponse(true, 'Seller notified of contact intent', null));
 };

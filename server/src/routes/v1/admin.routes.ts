@@ -11,7 +11,9 @@ import {
 } from '../../controllers/admin.controller';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { requireAdmin } from '../../middleware/admin.middleware';
+import { validate } from '../../middleware/validate.middleware';
 import { asyncHandler } from '../../utils/asyncHandler';
+import { resolveReportSchema } from '../../schemas/report.schema';
 
 const router = Router();
 
@@ -32,6 +34,6 @@ router.get('/demands', asyncHandler(getDemandsAdminHandler));
 
 // Reports Management
 router.get('/reports', asyncHandler(getReportsHandler));
-router.patch('/reports/:id/resolve', asyncHandler(resolveReportHandler));
+router.patch('/reports/:id/resolve', validate(resolveReportSchema), asyncHandler(resolveReportHandler));
 
 export default router;

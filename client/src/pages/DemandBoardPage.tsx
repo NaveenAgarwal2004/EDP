@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Helmet } from 'react-helmet-async';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { demandApi } from '@/features/demands/services/demandApi';
 import { DemandCard } from '@/features/demands/components/DemandCard';
 import { DemandForm } from '@/features/demands/components/DemandForm';
 import { Button, Modal } from '@/components/ui';
+import { Pagination } from '@/components/common/Pagination';
+import { MetaTags } from '@/components/common/MetaTags';
 import { useAuth } from '@/features/auth/hooks/AuthContext';
 import { PlusCircle, Search, Clock, ShieldAlert, Sparkles } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -61,13 +62,10 @@ export const DemandBoardPage: React.FC = () => {
 
   return (
     <PageWrapper>
-      <Helmet>
-        <title>Student Demand Board — Request Textbooks | CampusBookExchange</title>
-        <meta
-          name="description"
-          content="Looking for a specific semester textbook? Post your book request on the campus demand board and let seniors or batchmates contact you directly."
-        />
-      </Helmet>
+      <MetaTags
+        title="Student Demand Board — Request Textbooks"
+        description="Looking for a specific semester textbook? Post your book request on the campus demand board and let seniors or batchmates contact you directly."
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
         {/* Header Banner */}
@@ -195,29 +193,15 @@ export const DemandBoardPage: React.FC = () => {
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between pt-6 border-t border-slate-200 text-xs text-slate-600">
-            <span>
-              Page {pagination.page} of {pagination.totalPages} ({pagination.total} total requests)
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!pagination.hasPrev}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!pagination.hasNext}
-                onClick={() => setCurrentPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.total}
+            hasNext={pagination.hasNext}
+            hasPrev={pagination.hasPrev}
+            onPageChange={setCurrentPage}
+            itemLabel="requests"
+          />
         )}
       </div>
 

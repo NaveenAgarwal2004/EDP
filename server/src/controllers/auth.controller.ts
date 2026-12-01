@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
-import User from '../models/User.model';
+import User, { type IUser } from '../models/User.model';
+import Listing from '../models/Listing.model';
+import DemandPost from '../models/DemandPost.model';
 import { ApiError } from '../utils/ApiError';
 import { apiResponse } from '../utils/apiResponse';
 import { env } from '../config/env';
@@ -12,17 +14,54 @@ import {
   resolveCampusFromEmail,
 } from '../services/auth.service';
 import { sendOtpEmail, sendPasswordResetEmail } from '../services/email.service';
+import { increment } from '../services/stats.service';
 import { compareOtp } from '../utils/generateOtp';
 import { compareToken } from '../utils/generateToken';
+
+const formatSafeUser = (user: IUser) => ({
+  id: user._id.toString(),
+  name: user.name,
+  email: user.email,
+  phone: user.phone || '',
+  campus: user.campus,
+  section: user.section || '',
+  role: user.role,
+  isEmailVerified: user.isEmailVerified,
+  isActive: user.isActive,
+  school: user.school || '',
+  course: user.course || '',
+  semester: user.semester || '',
+  batch: user.batch || '',
+  specialization: user.specialization || '',
+  skills: user.skills || [],
+  interests: user.interests || [],
+  bio: user.bio || '',
+  avatarUrl: user.avatarUrl || '',
+  mentorshipPreference: user.mentorshipPreference || 'none',
+  isMentorApproved: Boolean(user.isMentorApproved),
+  profileVisibility: user.profileVisibility || 'campus',
+  showPhone: user.showPhone ?? true,
+  showEmail: user.showEmail ?? true,
+  createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
+});
 
 /**
  * POST /api/v1/auth/signup
  */
 export const signup = async (req: Request, res: Response): Promise<void> => {
-  const { name, email, password, phone, campus, section, referredBy } = req.body;
+  const { name, email, password, phone, section, referredBy } = req.body;
 
   const normalizedEmail = email.toLowerCase().trim();
-  const existingUser = await User.findOne({ email: normalizedEmail }).select('+isEmailVerified');
+  const existingUser = await User.findOne({ email: normalizedEmail });
+
+  if (existingUser?.isDeleted) {
+    throw new ApiError(409, 'This email cannot be reused after account deletion.');
+  }
+
+  if (existingUser && !existingUser.isActive) {
+    throw new ApiError(403, 'Account suspended. Contact campus administrator.');
+  }
 
   if (existingUser && existingUser.isEmailVerified) {
     throw new ApiError(409, 'An account with this email address already exists');
@@ -31,11 +70,10 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
   const { otp, hashedOtp } = await generateAndHashOtp();
   const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
   const hashedPassword = await hashPassword(password);
-  const resolvedCampus = campus?.trim() || resolveCampusFromEmail(normalizedEmail);
+  const resolvedCampus = resolveCampusFromEmail(normalizedEmail);
 
-  let user;
+  let user: IUser;
   if (existingUser && !existingUser.isEmailVerified) {
-    // Overwrite unverified account details with new signup info
     existingUser.name = name.trim();
     existingUser.passwordHash = hashedPassword;
     existingUser.phone = phone?.trim() || '';
@@ -60,7 +98,6 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
     });
   }
 
-  // Send verification OTP email
   await sendOtpEmail(normalizedEmail, otp, user.name);
 
   res.status(201).json(
@@ -78,12 +115,16 @@ export const verifyOtp = async (req: Request, res: Response): Promise<void> => {
   const { email, otp } = req.body;
   const normalizedEmail = email.toLowerCase().trim();
 
-  const user = await User.findOne({ email: normalizedEmail }).select(
-    '+emailVerifyOtp +emailVerifyOtpExpiry +isEmailVerified'
+  const user = await User.findOne({ email: normalizedEmail, isDeleted: false }).select(
+    '+emailVerifyOtp +emailVerifyOtpExpiry +tokenVersion'
   );
 
   if (!user) {
     throw new ApiError(404, 'User account not found');
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(403, 'Account suspended. Contact campus administrator.');
   }
 
   if (user.isEmailVerified) {
@@ -107,33 +148,26 @@ export const verifyOtp = async (req: Request, res: Response): Promise<void> => {
   user.emailVerifyOtp = undefined;
   user.emailVerifyOtpExpiry = undefined;
 
-  // Auto-promote to admin if matching ADMIN_EMAIL
   if (normalizedEmail === env.ADMIN_EMAIL.toLowerCase()) {
     user.role = 'admin';
   }
 
   await user.save();
 
+  // Increment verified student counter once upon verification (fire-and-forget)
+  increment('totalUsers');
+
   const token = generateJWT({
     userId: user._id.toString(),
     role: user.role,
     campus: user.campus,
-    isEmailVerified: true,
+    tokenVersion: user.tokenVersion ?? 0,
   });
 
   res.status(200).json(
     apiResponse(true, 'Email verified successfully', {
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        campus: user.campus,
-        section: user.section,
-        role: user.role,
-        isEmailVerified: true,
-      },
+      user: formatSafeUser(user),
     })
   );
 };
@@ -145,10 +179,14 @@ export const resendOtp = async (req: Request, res: Response): Promise<void> => {
   const { email } = req.body;
   const normalizedEmail = email.toLowerCase().trim();
 
-  const user = await User.findOne({ email: normalizedEmail }).select('+isEmailVerified');
+  const user = await User.findOne({ email: normalizedEmail, isDeleted: false });
 
   if (!user) {
     throw new ApiError(404, 'User account not found');
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(403, 'Account suspended. Contact campus administrator.');
   }
 
   if (user.isEmailVerified) {
@@ -157,7 +195,7 @@ export const resendOtp = async (req: Request, res: Response): Promise<void> => {
 
   const { otp, hashedOtp } = await generateAndHashOtp();
   user.emailVerifyOtp = hashedOtp;
-  user.emailVerifyOtpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+  user.emailVerifyOtpExpiry = new Date(Date.now() + 10 * 60 * 1000);
   await user.save();
 
   await sendOtpEmail(normalizedEmail, otp, user.name);
@@ -172,17 +210,21 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   const { email, password } = req.body;
   const normalizedEmail = email.toLowerCase().trim();
 
-  const user = await User.findOne({ email: normalizedEmail }).select(
-    '+passwordHash +isEmailVerified +isActive'
+  const user = await User.findOne({ email: normalizedEmail, isDeleted: false }).select(
+    '+passwordHash +tokenVersion'
   );
 
-  if (!user || !user.isActive) {
+  if (!user) {
     throw new ApiError(401, 'Invalid email or password');
   }
 
   const isPasswordValid = await comparePassword(password, user.passwordHash);
   if (!isPasswordValid) {
     throw new ApiError(401, 'Invalid email or password');
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(403, 'Your account has been suspended. Contact campus administrator.');
   }
 
   if (!user.isEmailVerified) {
@@ -193,22 +235,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     userId: user._id.toString(),
     role: user.role,
     campus: user.campus,
-    isEmailVerified: user.isEmailVerified,
+    tokenVersion: user.tokenVersion ?? 0,
   });
 
   res.status(200).json(
     apiResponse(true, 'Login successful', {
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        campus: user.campus,
-        section: user.section,
-        role: user.role,
-        isEmailVerified: user.isEmailVerified,
-      },
+      user: formatSafeUser(user),
     })
   );
 };
@@ -220,18 +253,17 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
   const { email } = req.body;
   const normalizedEmail = email.toLowerCase().trim();
 
-  const user = await User.findOne({ email: normalizedEmail });
+  const user = await User.findOne({ email: normalizedEmail, isDeleted: false });
 
   if (user && user.isActive) {
     const { token, hashedToken } = await generateAndHashResetToken();
     user.passwordResetToken = hashedToken;
-    user.passwordResetExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    user.passwordResetExpiry = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes per SECURITY.md
     await user.save();
 
     await sendPasswordResetEmail(normalizedEmail, token, user.name);
   }
 
-  // Consistent message to prevent user enumeration
   res.status(200).json(
     apiResponse(
       true,
@@ -247,12 +279,13 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
 export const resetPassword = async (req: Request, res: Response): Promise<void> => {
   const { token, password } = req.body;
 
-  // Find all users with a non-expired password reset request
   const usersWithActiveTokens = await User.find({
     passwordResetExpiry: { $gt: new Date() },
-  }).select('+passwordResetToken +passwordResetExpiry');
+    isDeleted: false,
+    isActive: true,
+  }).select('+passwordResetToken +passwordResetExpiry +tokenVersion');
 
-  let matchedUser = null;
+  let matchedUser: IUser | null = null;
   for (const candidate of usersWithActiveTokens) {
     if (candidate.passwordResetToken) {
       const isMatch = await compareToken(token, candidate.passwordResetToken);
@@ -270,12 +303,14 @@ export const resetPassword = async (req: Request, res: Response): Promise<void> 
   matchedUser.passwordHash = await hashPassword(password);
   matchedUser.passwordResetToken = undefined;
   matchedUser.passwordResetExpiry = undefined;
+  matchedUser.passwordChangedAt = new Date();
+  matchedUser.tokenVersion = (matchedUser.tokenVersion ?? 0) + 1;
   await matchedUser.save();
 
   res.status(200).json(
     apiResponse(
       true,
-      'Your password has been successfully reset. Please log in with your new password.',
+      'Your password has been successfully reset. All prior sessions have been signed out.',
       null
     )
   );
@@ -289,22 +324,156 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
     throw new ApiError(401, 'Unauthorized');
   }
 
-  const user = await User.findById(req.user.userId);
+  const user = await User.findOne({ _id: req.user.userId, isDeleted: false }).select(
+    '-passwordHash -emailVerifyOtp -emailVerifyOtpExpiry -passwordResetToken -passwordResetExpiry'
+  );
   if (!user || !user.isActive) {
     throw new ApiError(404, 'User not found');
   }
 
+  res.status(200).json(apiResponse(true, 'User profile fetched', formatSafeUser(user)));
+};
+
+/**
+ * PATCH /api/v1/auth/profile
+ */
+export const updateProfile = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user?.userId) {
+    throw new ApiError(401, 'Unauthorized');
+  }
+
+  const user = await User.findOne({ _id: req.user.userId, isDeleted: false }).select(
+    '-passwordHash -emailVerifyOtp -emailVerifyOtpExpiry -passwordResetToken -passwordResetExpiry'
+  );
+  if (!user || !user.isActive) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  const allowedFields = [
+    'name',
+    'phone',
+    'section',
+    'school',
+    'course',
+    'semester',
+    'batch',
+    'specialization',
+    'skills',
+    'interests',
+    'bio',
+    'avatarUrl',
+    'mentorshipPreference',
+  ] as const;
+
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      user.set(field, req.body[field]);
+    }
+  }
+
+  await user.save();
+
+  res.status(200).json(apiResponse(true, 'Profile updated successfully', formatSafeUser(user)));
+};
+
+/**
+ * PATCH /api/v1/auth/privacy
+ */
+export const updatePrivacy = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user?.userId) {
+    throw new ApiError(401, 'Unauthorized');
+  }
+
+  const user = await User.findOne({ _id: req.user.userId, isDeleted: false }).select(
+    '-passwordHash -emailVerifyOtp -emailVerifyOtpExpiry -passwordResetToken -passwordResetExpiry'
+  );
+  if (!user || !user.isActive) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  if (req.body.profileVisibility !== undefined) {
+    user.profileVisibility = req.body.profileVisibility;
+  }
+  if (req.body.showPhone !== undefined) {
+    user.showPhone = req.body.showPhone;
+  }
+  if (req.body.showEmail !== undefined) {
+    user.showEmail = req.body.showEmail;
+  }
+
+  await user.save();
+
+  res.status(200).json(apiResponse(true, 'Privacy preferences updated', formatSafeUser(user)));
+};
+
+/**
+ * DELETE /api/v1/auth/account
+ * Soft-delete account, revoke sessions, anonymize PII, and soft-delete active content.
+ * Retention: Anonymized account IDs and transaction/moderation audit references are retained for integrity.
+ */
+export const deleteAccount = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user?.userId) {
+    throw new ApiError(401, 'Unauthorized');
+  }
+
+  const user = await User.findOne({ _id: req.user.userId, isDeleted: false }).select(
+    '+passwordHash +tokenVersion'
+  );
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  const isPasswordValid = await comparePassword(req.body.password, user.passwordHash);
+  if (!isPasswordValid) {
+    throw new ApiError(401, 'Incorrect password');
+  }
+
+  const now = new Date();
+  user.isDeleted = true;
+  user.isActive = false;
+  user.deletedAt = now;
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  user.name = 'Deleted Student';
+  user.email = `deleted_${user._id.toString()}@anonymized.local`;
+  user.phone = '';
+  user.section = '';
+  user.school = '';
+  user.course = '';
+  user.semester = '';
+  user.batch = '';
+  user.specialization = '';
+  user.skills = [];
+  user.interests = [];
+  user.bio = '';
+  user.avatarUrl = '';
+  user.mentorshipPreference = 'none';
+  user.isMentorApproved = false;
+  user.profileVisibility = 'private';
+  user.showPhone = false;
+  user.showEmail = false;
+  user.emailVerifyOtp = undefined;
+  user.emailVerifyOtpExpiry = undefined;
+  user.passwordResetToken = undefined;
+  user.passwordResetExpiry = undefined;
+
+  await user.save();
+
+  await Promise.all([
+    Listing.updateMany(
+      { lister: user._id, isDeleted: false },
+      { $set: { isDeleted: true, deletedAt: now, status: 'expired' } }
+    ),
+    DemandPost.updateMany(
+      { requester: user._id, isDeleted: false },
+      { $set: { isDeleted: true, deletedAt: now, status: 'expired' } }
+    ),
+  ]);
+
   res.status(200).json(
-    apiResponse(true, 'User profile fetched', {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-      campus: user.campus,
-      section: user.section,
-      role: user.role,
-      isEmailVerified: user.isEmailVerified,
-      createdAt: user.createdAt,
+    apiResponse(true, 'Account deleted and personal data anonymized', {
+      deletedAt: now.toISOString(),
+      retentionNote:
+        'Personal identifiers removed; anonymized records may be retained for active disputes and platform audit logs.',
     })
   );
 };

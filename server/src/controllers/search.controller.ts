@@ -5,10 +5,15 @@ import { env } from '../config/env';
 
 /**
  * GET /api/v1/search
- * Query params: q, courseCode, condition, type, semester, minPrice, maxPrice, sort, page, limit, campus
+ * Query params: q, courseCode, condition, type, semester, minPrice, maxPrice, sort, page, limit
  */
 export const searchHandler = async (req: Request, res: Response): Promise<void> => {
-  const campus = (req.query.campus as string) || req.user?.campus || env.DEFAULT_CAMPUS_NAME;
+  const campus = req.user
+    ? req.user.role === 'admin' && typeof req.query.campus === 'string' && req.query.campus.trim()
+      ? req.query.campus.trim()
+      : req.user.campus
+    : env.DEFAULT_CAMPUS_NAME;
+
   const q = req.query.q as string | undefined;
   const courseCode = req.query.courseCode as string | undefined;
   const condition = req.query.condition as string | undefined;
