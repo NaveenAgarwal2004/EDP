@@ -76,6 +76,15 @@
   - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **6 files / 15 tests passed** (`tests/campusGuide.test.ts` official-policy `403` protection, approval, isolation, deduplicated votes, correction resolution + existing suites).
   - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 160 files), **6 files / 16 tests passed** (`tests/Phase6CampusGuide.test.tsx` + updated `Phase2BrandingAndNav.test.tsx` + existing suites), `vite build` (`3.46s`, PWA `dist/sw.js`).
 
+### Phase 7 — Campus Plus Membership Pilot (`V2-701`–`V2-702`)
+- **Completed:**
+  - Server models & validation: `MembershipPlan.model.ts`, `UserMembership.model.ts`, `SessionCreditLedger.model.ts`, `AdminAuditLog.model.ts`, `subscription.schema.ts`, and `entitlement.middleware.ts` (`requirePlusEntitlement`).
+  - Services & routes: `subscription.service.ts`, `subscription.controller.ts`, `subscription.routes.ts`, and `/api/v1/admin/subscriptions*` routes with automatic expiry checks (`expireStaleMembershipsForUser`), atomic session credit consumption & refund (`creditsRemaining: { $gte: 1 }`), Plus resource gating (`resource.service.ts`), and `AdminAuditLog` grant/revoke trail.
+  - Client UI: activated `campus-plus` in `ecosystemModules.ts`, added `subscription.types.ts`, `features/subscriptions/*`, `CampusPlusPage.tsx` (plan comparison + illustrative pricing + credit ledger + zero-payment pilot banner), Dashboard status banner, and Admin `Campus Plus Pilot` grant/revoke/audit tab.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **7 files / 16 tests passed** (`tests/subscriptions.test.ts` verifying plan gating, Plus resource `403`->`200`, concurrent atomic 1-credit deduction `[201, 403]`, refund on session decline, expiry enforcement, and admin revoke + existing suites).
+  - `client`: `npx tsc --noEmit; npm run lint; npm test; npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 166 files), **7 files / 18 tests passed** (`tests/Phase7Subscriptions.test.tsx` + updated `Phase2BrandingAndNav.test.tsx` + existing suites), `vite build` (`11.07s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -87,4 +96,4 @@
 ---
 
 ## Next Step
-→ Review Phase 6 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 7 — Campus Plus Membership Pilot** (`V2-701`–`V2-702`).
+→ Review Phase 7 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 8 — Selective AI** (`V2-801`).

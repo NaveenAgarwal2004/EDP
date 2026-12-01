@@ -7,6 +7,10 @@ import MentorReview, { type IMentorReview } from '../models/MentorReview.model';
 import { ApiError } from '../utils/ApiError';
 import { env } from '../config/env';
 import { sendMentorshipNotificationEmail } from './email.service';
+import {
+  consumeSessionCreditAtomic,
+  refundSessionCreditAtomic,
+} from './subscription.service';
 import type {
   AdminReviewMentorInput,
   CreateAvailabilityInput,
@@ -347,7 +351,20 @@ export const requestMentorshipSession = async (
   }
 
   let session: IMentorshipSession;
+  let usedPlusCredit = false;
+  let membershipId: mongoose.Types.ObjectId | null = null;
+
   try {
+    if (input.usePlusCredit) {
+      const membership = await consumeSessionCreditAtomic(
+        menteeId,
+        null,
+        `Session request credit reserved for "${input.topic}"`
+      );
+      usedPlusCredit = true;
+      membershipId = membership._id;
+    }
+
     session = await MentorshipSession.create({
       mentorProfile: mentorProfile._id,
       mentor: mentorProfile.user,
@@ -360,13 +377,24 @@ export const requestMentorshipSession = async (
       topic: input.topic,
       notes: input.notes || '',
       status: 'requested',
-      isPilotFree: true,
+      isPilotFree: !usedPlusCredit,
       sessionFee: 0,
+      usedPlusCredit,
+      membershipId,
     });
 
     lockedSlot.bookedBySession = session._id;
     await lockedSlot.save();
   } catch (err) {
+    if (usedPlusCredit && membershipId) {
+      await refundSessionCreditAtomic(
+        membershipId,
+        menteeId,
+        menteeId,
+        new mongoose.Types.ObjectId(),
+        'Automatic rollback after failed session booking'
+      );
+    }
     await releaseSlot(lockedSlot._id);
     throw err;
   }
@@ -504,6 +532,15 @@ export const transitionSessionStatus = async (
       session.status = 'declined';
       await session.save();
       await releaseSlot(session.availability);
+      if (session.usedPlusCredit && session.membershipId) {
+        await refundSessionCreditAtomic(
+          session.membershipId,
+          session.mentee.toString(),
+          actorId,
+          session._id,
+          'Credit refunded on mentor decline'
+        );
+      }
       return session;
     }
 
@@ -517,6 +554,15 @@ export const transitionSessionStatus = async (
       session.status = 'cancelled';
       await session.save();
       await releaseSlot(session.availability);
+      if (session.usedPlusCredit && session.membershipId) {
+        await refundSessionCreditAtomic(
+          session.membershipId,
+          session.mentee.toString(),
+          actorId,
+          session._id,
+          'Credit refunded on session cancellation'
+        );
+      }
       return session;
     }
 

@@ -12,6 +12,7 @@ import mentorRoutes from './mentor.routes';
 import sessionRoutes from './session.routes';
 import resourceRoutes from './resource.routes';
 import campusGuideRoutes from './campusGuide.routes';
+import subscriptionRoutes from './subscription.routes';
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use('/mentors', mentorRoutes);
 router.use('/sessions', sessionRoutes);
 router.use('/resources', resourceRoutes);
 router.use('/campus-guide', campusGuideRoutes);
+router.use('/subscriptions', subscriptionRoutes);
 
 export default router;

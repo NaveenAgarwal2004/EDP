@@ -42,6 +42,11 @@ import {
   useAdminResolveGuideCorrection,
   GuidanceTypeBadge,
 } from '@/features/campus-guide';
+import {
+  useAdminSubscriptions,
+  useAdminGrantPilot,
+  useAdminRevokePilot,
+} from '@/features/subscriptions';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Button, Input } from '@/components/ui';
 import { Spinner } from '@/components/ui/Spinner';
@@ -58,6 +63,7 @@ import {
   GraduationCap,
   FileText,
   Compass,
+  Crown,
 } from 'lucide-react';
 import { CAMPUSES } from '@/utils/constants';
 
@@ -69,7 +75,8 @@ type AdminTab =
   | 'rentals'
   | 'mentors'
   | 'resources'
-  | 'campus-guide';
+  | 'campus-guide'
+  | 'subscriptions';
 
 export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('reports');
@@ -81,6 +88,10 @@ export const AdminPage: React.FC = () => {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [grantEmail, setGrantEmail] = useState('');
+  const [grantDurationDays, setGrantDurationDays] = useState(30);
+  const [grantCredits, setGrantCredits] = useState(2);
+  const [grantReason, setGrantReason] = useState('');
 
   const queryParams = {
     page,
@@ -110,6 +121,9 @@ export const AdminPage: React.FC = () => {
     campus: campusFilter || undefined,
   });
   const guideCorrectionsQuery = useAdminGuideCorrections(activeTab === 'campus-guide');
+  const subscriptionsQuery = useAdminSubscriptions(activeTab === 'subscriptions', {
+    campus: campusFilter || undefined,
+  });
 
   const toggleActiveMutation = useToggleUserActive();
   const toggleVerifiedMutation = useToggleUserVerified();
@@ -122,6 +136,8 @@ export const AdminPage: React.FC = () => {
   const resolveResourceReportMutation = useAdminResolveResourceReport();
   const reviewGuideMutation = useAdminReviewGuide();
   const resolveGuideCorrectionMutation = useAdminResolveGuideCorrection();
+  const grantPilotMutation = useAdminGrantPilot();
+  const revokePilotMutation = useAdminRevokePilot();
 
   const showNotification = (type: 'success' | 'error', text: string) => {
     setActionMessage({ type, text });
@@ -154,12 +170,15 @@ export const AdminPage: React.FC = () => {
       ? adminResourcesQuery.isLoading || resourceReportsQuery.isLoading
       : activeTab === 'campus-guide'
       ? adminGuidesQuery.isLoading || guideCorrectionsQuery.isLoading
+      : activeTab === 'subscriptions'
+      ? subscriptionsQuery.isLoading || subscriptionsQuery.isFetching
       : paginatedQuery.isLoading || paginatedQuery.isFetching;
   const pagination =
     activeTab === 'rentals' ||
     activeTab === 'mentors' ||
     activeTab === 'resources' ||
-    activeTab === 'campus-guide'
+    activeTab === 'campus-guide' ||
+    activeTab === 'subscriptions'
       ? undefined
       : paginatedQuery.data?.data?.pagination;
   const totalPages = pagination?.totalPages || 1;
@@ -172,6 +191,8 @@ export const AdminPage: React.FC = () => {
       ? adminResourcesQuery.data?.data?.length || 0
       : activeTab === 'campus-guide'
       ? adminGuidesQuery.data?.data?.length || 0
+      : activeTab === 'subscriptions'
+      ? subscriptionsQuery.data?.data?.memberships?.length || 0
       : pagination?.total || 0;
 
   const reports = reportsQuery.data?.data?.items || [];
@@ -185,6 +206,8 @@ export const AdminPage: React.FC = () => {
   const resourceReports = resourceReportsQuery.data?.data || [];
   const adminGuides = adminGuidesQuery.data?.data || [];
   const guideCorrections = guideCorrectionsQuery.data?.data || [];
+  const pilotMemberships = subscriptionsQuery.data?.data?.memberships || [];
+  const pilotAuditLogs = subscriptionsQuery.data?.data?.auditLogs || [];
 
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
 
@@ -428,6 +451,19 @@ export const AdminPage: React.FC = () => {
             <Compass className="w-4 h-4" />
             Campus Guide
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('subscriptions')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'subscriptions'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Crown className="w-4 h-4" />
+            Campus Plus Pilot
+          </button>
         </div>
 
         {/* Filters & Search Toolbar */}
@@ -478,6 +514,8 @@ export const AdminPage: React.FC = () => {
           ? adminResourcesQuery.isError || resourceReportsQuery.isError
           : activeTab === 'campus-guide'
           ? adminGuidesQuery.isError || guideCorrectionsQuery.isError
+          : activeTab === 'subscriptions'
+          ? subscriptionsQuery.isError
           : paginatedQuery.isError) ? (
           <ErrorMessage
             message="Failed to load administrative records from server."
@@ -493,6 +531,8 @@ export const AdminPage: React.FC = () => {
               } else if (activeTab === 'campus-guide') {
                 adminGuidesQuery.refetch();
                 guideCorrectionsQuery.refetch();
+              } else if (activeTab === 'subscriptions') {
+                subscriptionsQuery.refetch();
               } else {
                 paginatedQuery.refetch();
               }
@@ -1050,6 +1090,180 @@ export const AdminPage: React.FC = () => {
                         )}
                       </div>
                     ))
+                  )}
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'subscriptions' && (
+              <div className="space-y-8">
+                <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-900">
+                      Grant Time-Limited Campus Plus Pilot Access
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Pilot grants are recorded in AdminAuditLog and SessionCreditLedger. No real
+                      payments are collected.
+                    </p>
+                  </div>
+                  <form
+                    className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      try {
+                        await grantPilotMutation.mutateAsync({
+                          email: grantEmail.trim(),
+                          durationDays: Number(grantDurationDays),
+                          credits: Number(grantCredits),
+                          reason: grantReason.trim(),
+                        });
+                        setGrantEmail('');
+                        setGrantReason('');
+                        showNotification('success', 'Campus Plus pilot access granted.');
+                      } catch {
+                        showNotification('error', 'Could not grant pilot membership.');
+                      }
+                    }}
+                  >
+                    <div className="md:col-span-2">
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Student Email
+                      </label>
+                      <Input
+                        type="email"
+                        required
+                        placeholder="student@jecrcu.edu.in"
+                        value={grantEmail}
+                        onChange={(e) => setGrantEmail(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Days
+                      </label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={180}
+                        required
+                        value={grantDurationDays}
+                        onChange={(e) => setGrantDurationDays(Number(e.target.value))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Session Credits
+                      </label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={20}
+                        required
+                        value={grantCredits}
+                        onChange={(e) => setGrantCredits(Number(e.target.value))}
+                      />
+                    </div>
+                    <div>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        className="w-full"
+                        isLoading={grantPilotMutation.isPending}
+                      >
+                        Grant Pilot
+                      </Button>
+                    </div>
+                    <div className="md:col-span-5">
+                      <Input
+                        type="text"
+                        required
+                        minLength={5}
+                        placeholder="Audit reason (e.g., Campus Plus pilot cohort beta tester)"
+                        value={grantReason}
+                        onChange={(e) => setGrantReason(e.target.value)}
+                      />
+                    </div>
+                  </form>
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Pilot Memberships ({pilotMemberships.length})
+                  </h2>
+                  {pilotMemberships.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 text-xs text-slate-500 text-center">
+                      No Campus Plus pilot memberships granted yet.
+                    </div>
+                  ) : (
+                    pilotMemberships.map((m) => (
+                      <div
+                        key={m._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 text-xs">
+                          <div className="font-bold text-slate-900">
+                            {typeof m.user === 'object' ? m.user.name : 'Student'} (
+                            {typeof m.user === 'object' ? m.user.email : m.user})
+                          </div>
+                          <div className="text-slate-500">
+                            Status: <span className="font-semibold uppercase">{m.status}</span> ·
+                            Credits: {m.creditsRemaining}/{m.creditsTotalGranted} · Expires{' '}
+                            {new Date(m.expiresAt).toLocaleDateString('en-IN')}
+                          </div>
+                          <div className="text-slate-400">Reason: {m.grantReason}</div>
+                        </div>
+                        {m.status === 'active' && (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            isLoading={revokePilotMutation.isPending}
+                            onClick={async () => {
+                              try {
+                                await revokePilotMutation.mutateAsync({
+                                  membershipId: m._id,
+                                  reason: 'Revoked via admin console',
+                                });
+                                showNotification('success', 'Pilot membership revoked.');
+                              } catch {
+                                showNotification('error', 'Could not revoke membership.');
+                              }
+                            }}
+                          >
+                            Revoke
+                          </Button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Admin Audit Log ({pilotAuditLogs.length})
+                  </h2>
+                  {pilotAuditLogs.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-6 text-xs text-slate-500 text-center">
+                      No membership grant or revoke actions logged yet.
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100">
+                      {pilotAuditLogs.map((log) => (
+                        <div
+                          key={log._id}
+                          className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        >
+                          <div>
+                            <span className="font-bold text-slate-900">{log.action}</span> ·{' '}
+                            <span className="text-slate-600">{log.reason}</span>
+                          </div>
+                          <div className="text-slate-400">
+                            By {log.actor?.name || 'Admin'} ·{' '}
+                            {new Date(log.createdAt).toLocaleString('en-IN')}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </section>
               </div>

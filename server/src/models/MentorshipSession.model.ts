@@ -26,6 +26,8 @@ export interface IMentorshipSession extends Document {
   status: MentorshipSessionStatus;
   isPilotFree: boolean;
   sessionFee: number;
+  usedPlusCredit: boolean;
+  membershipId?: mongoose.Types.ObjectId | null;
   confirmedCompletedByMentor: boolean;
   confirmedCompletedByMentee: boolean;
   completedAt?: Date | null;
@@ -135,6 +137,15 @@ const MentorshipSessionSchema = new Schema<IMentorshipSession>(
       type: Number,
       default: 0,
       min: 0,
+    },
+    usedPlusCredit: {
+      type: Boolean,
+      default: false,
+    },
+    membershipId: {
+      type: Schema.Types.ObjectId,
+      ref: 'UserMembership',
+      default: null,
     },
     confirmedCompletedByMentor: {
       type: Boolean,

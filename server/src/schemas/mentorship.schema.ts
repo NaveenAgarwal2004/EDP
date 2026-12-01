@@ -91,6 +91,7 @@ export const createSessionSchema = z.object({
     .min(5, 'Describe your session topic (at least 5 characters)')
     .max(200),
   notes: z.string().trim().max(600).optional(),
+  usePlusCredit: z.boolean().optional(),
   conductAccepted: z.literal(true, {
     message: 'Accept the respectful conduct agreement before requesting a session',
   }),

@@ -64,8 +64,8 @@
 ---
 
 ## Phase 7 — Campus Plus Membership Pilot
-- [ ] **V2-701** — Implement `MembershipPlan`, `UserMembership`, `SessionCreditLedger` models, `/subscriptions/*` APIs, and `entitlement.middleware.ts`
-- [ ] **V2-702** — Implement admin-granted audited pilot access, expiry enforcement, atomic credit deduction, and Campus Plus comparison/usage UI (no real payments in pilot) + tests
+- [x] **V2-701** — Implement `MembershipPlan`, `UserMembership`, `SessionCreditLedger` models, `/subscriptions/*` APIs, and `entitlement.middleware.ts`
+- [x] **V2-702** — Implement admin-granted audited pilot access, expiry enforcement, atomic credit deduction, and Campus Plus comparison/usage UI (no real payments in pilot) + tests
 
 ---
 

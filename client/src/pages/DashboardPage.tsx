@@ -33,6 +33,7 @@ import {
   ResourceCard,
 } from '@/features/resources';
 import { useSavedGuides, GuideCard } from '@/features/campus-guide';
+import { useMyMembership } from '@/features/subscriptions';
 import { useFulfillDemand, useDeleteDemand } from '@/features/demands';
 import { Button, Badge } from '@/components/ui';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -90,6 +91,7 @@ export const DashboardPage: React.FC = () => {
   const savedResourcesQuery = useSavedResources(Boolean(user));
   const myResourcesQuery = useMyResources(Boolean(user));
   const savedGuidesQuery = useSavedGuides(Boolean(user));
+  const membershipQuery = useMyMembership(Boolean(user));
 
   const listings = listingsData?.data || [];
   const demands = demandsData?.data || [];
@@ -101,6 +103,7 @@ export const DashboardPage: React.FC = () => {
   const savedResources = savedResourcesQuery.data?.data || [];
   const myResources = myResourcesQuery.data?.data || [];
   const savedGuides = savedGuidesQuery.data?.data || [];
+  const membership = membershipQuery.data?.data;
 
   return (
     <PageWrapper>
@@ -613,6 +616,29 @@ export const DashboardPage: React.FC = () => {
         {/* Tab 5: Mentorship Hub (Mentor Profile + Sessions) */}
         {activeTab === 'mentorship' && (
           <div className="space-y-8">
+            <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                  <span className="text-sm font-bold text-slate-900">
+                    {membership?.hasActivePlus ? 'Campus Plus (Pilot) Active' : 'Campus Free Plan'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600">
+                  {membership?.hasActivePlus && membership.activeMembership
+                    ? `${membership.creditsRemaining} mentorship session credits left · Expires ${new Date(
+                        membership.activeMembership.expiresAt
+                      ).toLocaleDateString('en-IN')}`
+                    : 'Core mentorship bookings remain free in pilot. Upgrade via admin pilot grants for extra credits.'}
+                </p>
+              </div>
+              <Link to="/campus-plus" className="shrink-0">
+                <Button size="sm" variant="secondary">
+                  View Campus Plus
+                </Button>
+              </Link>
+            </div>
+
             <section className="space-y-4">
               {mentorProfileQuery.isError ? (
                 <ErrorMessage
@@ -687,7 +713,38 @@ export const DashboardPage: React.FC = () => {
         )}
 
         {/* Tab 6: Stats & Impact */}
-        {activeTab === 'stats' && <DashboardStats listings={listings} demands={demands} />}
+        {activeTab === 'stats' && (
+          <div className="space-y-6">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Membership: {membership?.hasActivePlus ? 'Campus Plus (Pilot)' : 'Campus Free'}
+                  </h2>
+                  {membership?.hasActivePlus && (
+                    <Badge variant="primary" size="sm">
+                      {membership.creditsRemaining} credits
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">
+                  {membership?.hasActivePlus && membership.activeMembership
+                    ? `Active until ${new Date(membership.activeMembership.expiresAt).toLocaleDateString(
+                        'en-IN'
+                      )}. Curated Plus study materials and session credits unlocked.`
+                    : 'All core Marketplace, Mentorship, Notes, and Guide features are permanently free.'}
+                </p>
+              </div>
+              <Link to="/campus-plus" className="shrink-0">
+                <Button size="sm" variant="secondary">
+                  Manage Pilot Status
+                </Button>
+              </Link>
+            </div>
+            <DashboardStats listings={listings} demands={demands} />
+          </div>
+        )}
 
         {/* Tab 4: Profile & Privacy Settings */}
         {activeTab === 'profile' && <ProfileSettingsForm />}

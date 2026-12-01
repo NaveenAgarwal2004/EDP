@@ -127,8 +127,7 @@ export const ECOSYSTEM_MODULES: readonly EcosystemModule[] = [
     label: 'Campus Plus',
     shortLabel: 'Campus Plus',
     path: '/campus-plus',
-    status: 'coming_soon',
-    plannedPhase: 'Phase 7',
+    status: 'active',
     summary:
       'Optional pilot membership for structured mentorship credits and curated prep packs—free core marketplace stays free.',
     plannedHighlights: [

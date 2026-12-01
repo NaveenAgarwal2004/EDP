@@ -10,6 +10,7 @@ import {
   resolveProtectedTargetUrl,
   verifySignedAccessToken,
 } from '../integrations/storage/resourceStorage.service';
+import { hasActivePlusMembership } from './subscription.service';
 import type {
   AdminResolveResourceReportInput,
   AdminReviewResourceInput,
@@ -25,7 +26,7 @@ const assertValidId = (id: string, label = 'resource ID'): void => {
 
 /**
  * Server-side entitlement resolver for 'plus' resources.
- * Extended in Phase 7 to query UserMembership; never trusts client headers or body fields.
+ * Verifies active non-expired UserMembership in DB; never trusts client claims.
  */
 export const hasPlusResourceEntitlement = async (
   userId: string,
@@ -35,7 +36,8 @@ export const hasPlusResourceEntitlement = async (
   if (userRole === 'admin' || userId === uploaderId) {
     return true;
   }
-  return false;
+  const activeMembership = await hasActivePlusMembership(userId);
+  return Boolean(activeMembership);
 };
 
 export const submitAcademicResource = async (

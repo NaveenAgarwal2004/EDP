@@ -21,7 +21,7 @@ import { ResourcesPage } from '@/pages/ResourcesPage';
 import { ResourceDetailPage } from '@/pages/ResourceDetailPage';
 import { CampusGuidePage } from '@/pages/CampusGuidePage';
 import { CampusGuideDetailPage } from '@/pages/CampusGuideDetailPage';
-import { ModuleComingSoonPage } from '@/pages/ModuleComingSoonPage';
+import { CampusPlusPage } from '@/pages/CampusPlusPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProtectedRoute, VerifiedRoute, AdminRoute } from '@/components/common/ProtectedRoute';
 
@@ -63,7 +63,7 @@ export const Router: React.FC = () => {
         <Route path="/resources/:id" element={<ResourceDetailPage />} />
         <Route path="/campus-guide" element={<CampusGuidePage />} />
         <Route path="/campus-guide/:id" element={<CampusGuideDetailPage />} />
-        <Route path="/campus-plus" element={<ModuleComingSoonPage moduleId="campus-plus" />} />
+        <Route path="/campus-plus" element={<CampusPlusPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/verify-otp" element={<OtpVerifyPage />} />

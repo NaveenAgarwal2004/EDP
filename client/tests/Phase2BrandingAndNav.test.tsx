@@ -89,11 +89,11 @@ describe('Phase 2 — V2 Branding, Navigation, Coming Soon & UI States', () => {
     expect(mobileDrawer).toHaveTextContent('Campus Plus');
   });
 
-  it('renders honest Coming Soon preview pages for unshipped modules without mock bookings', () => {
+  it('renders honest Coming Soon fallback page template without mock bookings', () => {
     renderAppTree(<ModuleComingSoonPage moduleId="campus-plus" />, '/campus-plus');
 
     expect(screen.getByRole('heading', { name: /Campus Plus/i })).toBeInTheDocument();
-    expect(screen.getByText(/Coming Soon · Phase 7/i)).toBeInTheDocument();
+    expect(screen.getByText(/Coming Soon ·/i)).toBeInTheDocument();
     expect(screen.getByText(/Build Honesty Notice/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Browse Live Marketplace/i })).toHaveAttribute(
       'href',

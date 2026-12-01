@@ -23,6 +23,11 @@ import {
   getGuideCorrectionsAdminHandler,
   resolveGuideCorrectionAdminHandler,
 } from '../../controllers/admin.controller';
+import {
+  getAdminSubscriptionsHandler,
+  grantPilotMembershipHandler,
+  revokeMembershipHandler,
+} from '../../controllers/subscription.controller';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { requireAdmin } from '../../middleware/admin.middleware';
 import { validate } from '../../middleware/validate.middleware';
@@ -41,6 +46,10 @@ import {
   adminReviewGuideSchema,
   adminResolveGuideCorrectionSchema,
 } from '../../schemas/campusGuide.schema';
+import {
+  grantPilotMembershipSchema,
+  revokeMembershipSchema,
+} from '../../schemas/subscription.schema';
 
 const router = Router();
 
@@ -111,6 +120,19 @@ router.patch(
   '/campus-guide/corrections/:feedbackId/resolve',
   validate(adminResolveGuideCorrectionSchema),
   asyncHandler(resolveGuideCorrectionAdminHandler)
+);
+
+// Campus Plus Pilot Grants & Audit
+router.get('/subscriptions', asyncHandler(getAdminSubscriptionsHandler));
+router.post(
+  '/subscriptions/grant',
+  validate(grantPilotMembershipSchema),
+  asyncHandler(grantPilotMembershipHandler)
+);
+router.patch(
+  '/subscriptions/:membershipId/revoke',
+  validate(revokeMembershipSchema),
+  asyncHandler(revokeMembershipHandler)
 );
 
 export default router;
