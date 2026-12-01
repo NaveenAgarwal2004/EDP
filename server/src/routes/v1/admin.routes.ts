@@ -1,0 +1,37 @@
+import { Router } from 'express';
+import {
+  getUsersAdminHandler,
+  toggleUserActiveHandler,
+  toggleUserVerifiedHandler,
+  getListingsAdminHandler,
+  deleteListingAdminHandler,
+  getDemandsAdminHandler,
+  getReportsHandler,
+  resolveReportHandler,
+} from '../../controllers/admin.controller';
+import { requireAuth } from '../../middleware/auth.middleware';
+import { requireAdmin } from '../../middleware/admin.middleware';
+import { asyncHandler } from '../../utils/asyncHandler';
+
+const router = Router();
+
+// Enforce both Authentication and Admin role on all admin routes
+router.use(requireAuth, requireAdmin);
+
+// User Management
+router.get('/users', asyncHandler(getUsersAdminHandler));
+router.patch('/users/:id/toggle', asyncHandler(toggleUserActiveHandler));
+router.patch('/users/:id/verify', asyncHandler(toggleUserVerifiedHandler));
+
+// Listings Moderation
+router.get('/listings', asyncHandler(getListingsAdminHandler));
+router.delete('/listings/:id', asyncHandler(deleteListingAdminHandler));
+
+// Demands Moderation
+router.get('/demands', asyncHandler(getDemandsAdminHandler));
+
+// Reports Management
+router.get('/reports', asyncHandler(getReportsHandler));
+router.patch('/reports/:id/resolve', asyncHandler(resolveReportHandler));
+
+export default router;

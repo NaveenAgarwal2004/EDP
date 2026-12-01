@@ -1,0 +1,133 @@
+import type { Request, Response } from 'express';
+import {
+  getAllUsers,
+  toggleUserActive,
+  toggleUserVerified,
+  getAllListingsAdmin,
+  adminDeleteListing,
+  getAllDemandsAdmin,
+  createListingReport,
+  getAllReports,
+  resolveReport,
+} from '../services/admin.service';
+import { apiResponse } from '../utils/apiResponse';
+import { ApiError } from '../utils/ApiError';
+
+/**
+ * GET /api/v1/admin/users
+ */
+export const getUsersAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 20;
+  const q = req.query.q as string | undefined;
+  const campus = req.query.campus as string | undefined;
+
+  const result = await getAllUsers({ page, limit, q, campus });
+  res.status(200).json(apiResponse(true, 'Users fetched successfully', result));
+};
+
+/**
+ * PATCH /api/v1/admin/users/:id/toggle
+ */
+export const toggleUserActiveHandler = async (req: Request, res: Response): Promise<void> => {
+  const id = req.params.id as string;
+  const updatedUser = await toggleUserActive(id);
+  res.status(200).json(apiResponse(true, `User active status toggled to ${updatedUser.isActive}`, updatedUser));
+};
+
+/**
+ * PATCH /api/v1/admin/users/:id/verify
+ */
+export const toggleUserVerifiedHandler = async (req: Request, res: Response): Promise<void> => {
+  const id = req.params.id as string;
+  const updatedUser = await toggleUserVerified(id);
+  res.status(200).json(apiResponse(true, `User email verification toggled to ${updatedUser.isEmailVerified}`, updatedUser));
+};
+
+/**
+ * GET /api/v1/admin/listings
+ */
+export const getListingsAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 20;
+  const q = req.query.q as string | undefined;
+  const campus = req.query.campus as string | undefined;
+  const status = req.query.status as string | undefined;
+
+  const result = await getAllListingsAdmin({ page, limit, q, campus, status });
+  res.status(200).json(apiResponse(true, 'Listings fetched successfully', result));
+};
+
+/**
+ * DELETE /api/v1/admin/listings/:id
+ */
+export const deleteListingAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const id = req.params.id as string;
+  const hard = req.query.hard === 'true';
+
+  await adminDeleteListing(id, hard);
+  res.status(200).json(apiResponse(true, 'Listing removed by administrator', null));
+};
+
+/**
+ * GET /api/v1/admin/demands
+ */
+export const getDemandsAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 20;
+  const campus = req.query.campus as string | undefined;
+  const status = req.query.status as string | undefined;
+
+  const result = await getAllDemandsAdmin({ page, limit, campus, status });
+  res.status(200).json(apiResponse(true, 'Demands fetched successfully', result));
+};
+
+/**
+ * POST /api/v1/listings/:id/report (or /api/v1/admin/reports)
+ */
+export const createReportHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) {
+    throw new ApiError(401, 'Authentication required');
+  }
+
+  const listingId = req.params.id as string;
+  const { reason, details } = req.body;
+
+  if (!reason) {
+    throw new ApiError(400, 'Report reason is required');
+  }
+
+  const report = await createListingReport(listingId, req.user.userId, reason, details);
+  res.status(201).json(apiResponse(true, 'Report submitted for review', report));
+};
+
+/**
+ * GET /api/v1/admin/reports
+ */
+export const getReportsHandler = async (req: Request, res: Response): Promise<void> => {
+  const page = parseInt(req.query.page as string, 10) || 1;
+  const limit = parseInt(req.query.limit as string, 10) || 20;
+  const status = req.query.status as string | undefined;
+
+  const result = await getAllReports({ page, limit, status });
+  res.status(200).json(apiResponse(true, 'Reports fetched successfully', result));
+};
+
+/**
+ * PATCH /api/v1/admin/reports/:id/resolve
+ */
+export const resolveReportHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) {
+    throw new ApiError(401, 'Authentication required');
+  }
+
+  const id = req.params.id as string;
+  const { status } = req.body;
+
+  if (status !== 'resolved' && status !== 'dismissed') {
+    throw new ApiError(400, 'Status must be resolved or dismissed');
+  }
+
+  const updatedReport = await resolveReport(id, req.user.userId, status);
+  res.status(200).json(apiResponse(true, `Report marked as ${status}`, updatedReport));
+};
