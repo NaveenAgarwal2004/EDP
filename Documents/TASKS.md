@@ -47,8 +47,8 @@
 ---
 
 ## Phase 4 — Senior-Junior Mentorship Hub
-- [ ] **V2-401** — Implement `MentorProfile`, `MentorAvailability`, `MentorshipSession`, `MentorReview` models and `/mentors/*`, `/sessions/*` APIs with admin approval & actor-specific transitions
-- [ ] **V2-402** — Enforce atomic slot booking, post-completion-only reviews, reporting, private contact controls, and free pilot workflow; build Mentorship UI + tests
+- [x] **V2-401** — Implement `MentorProfile`, `MentorAvailability`, `MentorshipSession`, `MentorReview` models and `/mentors/*`, `/sessions/*` APIs with admin approval & actor-specific transitions
+- [x] **V2-402** — Enforce atomic slot booking, post-completion-only reviews, reporting, private contact controls, and free pilot workflow; build Mentorship UI + tests
 
 ---
 

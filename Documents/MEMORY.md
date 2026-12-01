@@ -42,6 +42,17 @@
   - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **3 files / 11 tests passed** (`tests/auth.test.ts`: 5, `tests/marketplace.security.test.ts`: 3, `tests/marketplaceV2.rentals.test.ts`: 3 including concurrent overlap `Promise.all([accept, accept])` -> `[200, 409]`).
   - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 129 files), **3 files / 10 tests passed** (`tests/AuthAndStats.test.tsx`, `tests/Phase2BrandingAndNav.test.tsx`, `tests/Phase3MarketplaceV2.test.tsx`), `vite build` (`2.22s`, PWA `dist/sw.js`).
 
+### Phase 4 — Senior-Junior Mentorship Hub (Complete & Verified)
+- **Models, Routes & Moderation (`V2-401`):**
+  - Added `MentorProfile.model.ts`, `MentorAvailability.model.ts`, `MentorshipSession.model.ts`, `MentorReview.model.ts`, `mentorship.schema.ts`, `mentorship.service.ts`, `mentorship.controller.ts`, `mentor.routes.ts` (`/api/v1/mentors/*`), and `session.routes.ts` (`/api/v1/sessions/*`), plus admin endpoints (`GET /api/v1/admin/mentors`, `PATCH /api/v1/admin/mentors/:id/review`, `GET /api/v1/admin/sessions`, `PATCH /api/v1/admin/sessions/:id/resolve`) syncing `User.isMentorApproved`.
+- **Concurrency, Privacy & Free Pilot Controls (`V2-402`):**
+  - Pending mentors stay hidden until admin approval; discovery is campus-scoped and excludes paused mentors.
+  - Slot booking uses atomic conditional locking (`MentorAvailability.findOneAndUpdate({ _id, isActive: true, isBooked: false })`) preventing concurrent double-booking; private phone/email are hidden until `accepted` (respecting privacy flags); reviews allowed only from the mentee on `completed` sessions (1 per session); pilot stays free (`sessionFee: 0`).
+  - Graduated `mentorship` to active in `ecosystemModules.ts`; added `features/mentorship/`, `MentorsPage.tsx`, `MentorApplyPage.tsx`, `MentorDetailPage.tsx`, Dashboard **Mentorship** tab, and Admin **Mentors & Sessions** tab; raised client `vitest.config.ts` `testTimeout` to `15000ms` for heavier React page renders under CI/parallel runs.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **4 files / 12 tests passed** (`tests/mentorship.test.ts` concurrent slot race `[201, 409]`, approval/privacy/review lifecycle + existing suites).
+  - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 141 files), **4 files / 12 tests passed** (`tests/Phase4Mentorship.test.tsx` + existing suites), `vite build` (`1.43s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -53,4 +64,4 @@
 ---
 
 ## Next Step
-→ Review Phase 3 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 4 — Senior-Junior Mentorship Hub** (`V2-401`–`V2-402`).
+→ Review Phase 4 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 5 — Academic Resource Library** (`V2-501`–`V2-502`).

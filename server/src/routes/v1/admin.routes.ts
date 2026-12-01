@@ -10,6 +10,10 @@ import {
   resolveReportHandler,
   getRentalsAdminHandler,
   resolveRentalDisputeHandler,
+  getMentorsAdminHandler,
+  reviewMentorAdminHandler,
+  getSessionsAdminHandler,
+  resolveSessionAdminHandler,
 } from '../../controllers/admin.controller';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { requireAdmin } from '../../middleware/admin.middleware';
@@ -17,6 +21,10 @@ import { validate } from '../../middleware/validate.middleware';
 import { asyncHandler } from '../../utils/asyncHandler';
 import { resolveReportSchema } from '../../schemas/report.schema';
 import { resolveRentalDisputeSchema } from '../../schemas/rental.schema';
+import {
+  adminReviewMentorSchema,
+  adminResolveSessionSchema,
+} from '../../schemas/mentorship.schema';
 
 const router = Router();
 
@@ -45,6 +53,20 @@ router.patch(
   '/rentals/:id/resolve',
   validate(resolveRentalDisputeSchema),
   asyncHandler(resolveRentalDisputeHandler)
+);
+
+// Mentors & Sessions Moderation
+router.get('/mentors', asyncHandler(getMentorsAdminHandler));
+router.patch(
+  '/mentors/:id/review',
+  validate(adminReviewMentorSchema),
+  asyncHandler(reviewMentorAdminHandler)
+);
+router.get('/sessions', asyncHandler(getSessionsAdminHandler));
+router.patch(
+  '/sessions/:id/resolve',
+  validate(adminResolveSessionSchema),
+  asyncHandler(resolveSessionAdminHandler)
 );
 
 export default router;

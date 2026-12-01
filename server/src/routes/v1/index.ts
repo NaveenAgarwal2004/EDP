@@ -8,6 +8,8 @@ import uploadRoutes from './upload.routes';
 import adminRoutes from './admin.routes';
 import statsRoutes from './stats.routes';
 import rentalRoutes from './rental.routes';
+import mentorRoutes from './mentor.routes';
+import sessionRoutes from './session.routes';
 
 const router = Router();
 
@@ -20,5 +22,7 @@ router.use('/upload', uploadRoutes);
 router.use('/admin', adminRoutes);
 router.use('/stats', statsRoutes);
 router.use('/rentals', rentalRoutes);
+router.use('/mentors', mentorRoutes);
+router.use('/sessions', sessionRoutes);
 
 export default router;

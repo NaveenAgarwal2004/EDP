@@ -22,6 +22,13 @@ import {
   useAdminResolveRentalDispute,
   RentalStatusBadge,
 } from '@/features/rentals';
+import {
+  useAdminMentors,
+  useAdminReviewMentor,
+  useAdminSessions,
+  useAdminResolveSession,
+  SessionStatusBadge,
+} from '@/features/mentorship';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Button, Input } from '@/components/ui';
 import { Spinner } from '@/components/ui/Spinner';
@@ -35,10 +42,11 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
+  GraduationCap,
 } from 'lucide-react';
 import { CAMPUSES } from '@/utils/constants';
 
-type AdminTab = 'users' | 'listings' | 'demands' | 'reports' | 'rentals';
+type AdminTab = 'users' | 'listings' | 'demands' | 'reports' | 'rentals' | 'mentors';
 
 export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('reports');
@@ -65,12 +73,20 @@ export const AdminPage: React.FC = () => {
   const rentalsQuery = useAdminRentals(activeTab === 'rentals', {
     campus: campusFilter || undefined,
   });
+  const mentorsQuery = useAdminMentors(activeTab === 'mentors', {
+    campus: campusFilter || undefined,
+  });
+  const adminSessionsQuery = useAdminSessions(activeTab === 'mentors', {
+    campus: campusFilter || undefined,
+  });
 
   const toggleActiveMutation = useToggleUserActive();
   const toggleVerifiedMutation = useToggleUserVerified();
   const deleteListingMutation = useAdminDeleteListing();
   const resolveReportMutation = useResolveReport();
   const resolveRentalMutation = useAdminResolveRentalDispute();
+  const reviewMentorMutation = useAdminReviewMentor();
+  const resolveSessionMutation = useAdminResolveSession();
 
   const showNotification = (type: 'success' | 'error', text: string) => {
     setActionMessage({ type, text });
@@ -97,12 +113,19 @@ export const AdminPage: React.FC = () => {
   const isLoading =
     activeTab === 'rentals'
       ? rentalsQuery.isLoading || rentalsQuery.isFetching
+      : activeTab === 'mentors'
+      ? mentorsQuery.isLoading || adminSessionsQuery.isLoading
       : paginatedQuery.isLoading || paginatedQuery.isFetching;
-  const pagination = activeTab === 'rentals' ? undefined : paginatedQuery.data?.data?.pagination;
+  const pagination =
+    activeTab === 'rentals' || activeTab === 'mentors'
+      ? undefined
+      : paginatedQuery.data?.data?.pagination;
   const totalPages = pagination?.totalPages || 1;
   const totalItems =
     activeTab === 'rentals'
       ? rentalsQuery.data?.data?.length || 0
+      : activeTab === 'mentors'
+      ? mentorsQuery.data?.data?.length || 0
       : pagination?.total || 0;
 
   const reports = reportsQuery.data?.data?.items || [];
@@ -110,6 +133,8 @@ export const AdminPage: React.FC = () => {
   const demands = demandsQuery.data?.data?.items || [];
   const users = usersQuery.data?.data?.items || [];
   const rentals = rentalsQuery.data?.data || [];
+  const mentorsList = mentorsQuery.data?.data || [];
+  const adminSessions = adminSessionsQuery.data?.data || [];
 
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
 
@@ -191,9 +216,16 @@ export const AdminPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
-                activeTab === 'rentals' ? rentalsQuery.refetch() : paginatedQuery.refetch()
-              }
+              onClick={() => {
+                if (activeTab === 'rentals') {
+                  rentalsQuery.refetch();
+                } else if (activeTab === 'mentors') {
+                  mentorsQuery.refetch();
+                  adminSessionsQuery.refetch();
+                } else {
+                  paginatedQuery.refetch();
+                }
+              }}
               disabled={isLoading}
               className="text-xs text-slate-600"
             >
@@ -301,6 +333,19 @@ export const AdminPage: React.FC = () => {
             <ShieldAlert className="w-4 h-4" />
             Rental Disputes
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('mentors')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'mentors'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            Mentors &amp; Sessions
+          </button>
         </div>
 
         {/* Filters & Search Toolbar */}
@@ -343,12 +388,23 @@ export const AdminPage: React.FC = () => {
         </div>
 
         {/* Tab Content */}
-        {(activeTab === 'rentals' ? rentalsQuery.isError : paginatedQuery.isError) ? (
+        {(activeTab === 'rentals'
+          ? rentalsQuery.isError
+          : activeTab === 'mentors'
+          ? mentorsQuery.isError || adminSessionsQuery.isError
+          : paginatedQuery.isError) ? (
           <ErrorMessage
             message="Failed to load administrative records from server."
-            onRetry={() =>
-              activeTab === 'rentals' ? rentalsQuery.refetch() : paginatedQuery.refetch()
-            }
+            onRetry={() => {
+              if (activeTab === 'rentals') {
+                rentalsQuery.refetch();
+              } else if (activeTab === 'mentors') {
+                mentorsQuery.refetch();
+                adminSessionsQuery.refetch();
+              } else {
+                paginatedQuery.refetch();
+              }
+            }}
           />
         ) : isLoading ? (
           <div className="py-24 flex flex-col items-center justify-center text-slate-400">
@@ -461,6 +517,161 @@ export const AdminPage: React.FC = () => {
                     </div>
                   ))
                 )}
+              </div>
+            )}
+
+            {activeTab === 'mentors' && (
+              <div className="space-y-8">
+                <section className="space-y-3">
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500">
+                    Mentor Applications &amp; Profiles ({mentorsList.length})
+                  </h2>
+                  {mentorsList.length === 0 ? (
+                    <div className="p-6 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                      No mentor profiles found for this filter.
+                    </div>
+                  ) : (
+                    mentorsList.map((m) => (
+                      <div
+                        key={m._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 uppercase text-[10px]">
+                              {m.status}
+                            </span>
+                            <span className="font-semibold text-slate-500">{m.campus}</span>
+                          </div>
+                          <div className="font-bold text-sm text-slate-900">
+                            {m.user?.name || 'Student'} ({m.categories.join(', ')})
+                          </div>
+                          <p className="text-slate-600 max-w-2xl">{m.bio}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2 shrink-0">
+                          {m.status !== 'approved' && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              isLoading={reviewMentorMutation.isPending}
+                              onClick={async () => {
+                                await reviewMentorMutation.mutateAsync({
+                                  id: m._id,
+                                  status: 'approved',
+                                });
+                                showNotification('success', 'Mentor approved for campus discovery.');
+                              }}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          {m.status === 'pending' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              isLoading={reviewMentorMutation.isPending}
+                              onClick={async () => {
+                                await reviewMentorMutation.mutateAsync({
+                                  id: m._id,
+                                  status: 'rejected',
+                                  moderationNote: 'Application needs more detail',
+                                });
+                                showNotification('success', 'Mentor application rejected.');
+                              }}
+                            >
+                              Reject
+                            </Button>
+                          )}
+                          {m.status === 'approved' && (
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              isLoading={reviewMentorMutation.isPending}
+                              onClick={async () => {
+                                await reviewMentorMutation.mutateAsync({
+                                  id: m._id,
+                                  status: 'suspended',
+                                  moderationNote: 'Suspended by campus moderator',
+                                });
+                                showNotification('success', 'Mentor suspended.');
+                              }}
+                            >
+                              Suspend
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500">
+                    Mentorship Sessions &amp; Disputes ({adminSessions.length})
+                  </h2>
+                  {adminSessions.length === 0 ? (
+                    <div className="p-6 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                      No mentorship sessions recorded yet.
+                    </div>
+                  ) : (
+                    adminSessions.map((s) => (
+                      <div
+                        key={s._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <SessionStatusBadge status={s.status} />
+                            <span className="text-slate-500 font-semibold">{s.campus}</span>
+                          </div>
+                          <div className="font-bold text-sm text-slate-900">{s.topic}</div>
+                          <div className="text-slate-500">
+                            Mentor: {s.mentor?.name} · Mentee: {s.mentee?.name}
+                          </div>
+                          {s.disputeReason && (
+                            <div className="text-rose-700 font-medium">
+                              Report: {s.disputeReason}
+                            </div>
+                          )}
+                        </div>
+                        {(s.status === 'disputed' || s.status === 'no_show') && (
+                          <div className="flex gap-2 shrink-0">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              isLoading={resolveSessionMutation.isPending}
+                              onClick={async () => {
+                                await resolveSessionMutation.mutateAsync({
+                                  id: s._id,
+                                  outcome: 'resolved_completed',
+                                  notes: 'Resolved by admin as completed',
+                                });
+                                showNotification('success', 'Session marked resolved/completed.');
+                              }}
+                            >
+                              Mark Resolved
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              isLoading={resolveSessionMutation.isPending}
+                              onClick={async () => {
+                                await resolveSessionMutation.mutateAsync({
+                                  id: s._id,
+                                  outcome: 'resolved_cancelled',
+                                  notes: 'Cancelled by admin after review',
+                                });
+                                showNotification('success', 'Session cancelled & slot freed.');
+                              }}
+                            >
+                              Cancel Session
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </section>
               </div>
             )}
           </div>

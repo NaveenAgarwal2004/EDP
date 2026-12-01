@@ -11,6 +11,12 @@ import {
   resolveReport,
 } from '../services/admin.service';
 import { getRentalsAdmin, resolveRentalDisputeAdmin } from '../services/rental.service';
+import {
+  getMentorsAdmin,
+  reviewMentorAdmin,
+  getSessionsAdmin,
+  resolveSessionDisputeAdmin,
+} from '../services/mentorship.service';
 import { apiResponse } from '../utils/apiResponse';
 import { ApiError } from '../utils/ApiError';
 
@@ -158,4 +164,56 @@ export const resolveRentalDisputeHandler = async (req: Request, res: Response): 
     notes
   );
   res.status(200).json(apiResponse(true, 'Rental dispute resolved', resolved));
+};
+
+/**
+ * GET /api/v1/admin/mentors
+ */
+export const getMentorsAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const status = req.query.status as string | undefined;
+  const campus = req.query.campus as string | undefined;
+  const mentors = await getMentorsAdmin(status, campus);
+  res.status(200).json(apiResponse(true, 'Mentor applications fetched successfully', mentors));
+};
+
+/**
+ * PATCH /api/v1/admin/mentors/:id/review
+ */
+export const reviewMentorAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) {
+    throw new ApiError(401, 'Authentication required');
+  }
+  const reviewed = await reviewMentorAdmin(
+    req.params.id as string,
+    req.user.userId,
+    req.body
+  );
+  res.status(200).json(apiResponse(true, `Mentor status updated to ${reviewed.status}`, reviewed));
+};
+
+/**
+ * GET /api/v1/admin/sessions
+ */
+export const getSessionsAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const status = req.query.status as string | undefined;
+  const campus = req.query.campus as string | undefined;
+  const sessions = await getSessionsAdmin(status, campus);
+  res.status(200).json(apiResponse(true, 'Mentorship sessions fetched successfully', sessions));
+};
+
+/**
+ * PATCH /api/v1/admin/sessions/:id/resolve
+ */
+export const resolveSessionAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) {
+    throw new ApiError(401, 'Authentication required');
+  }
+  const { outcome, notes } = req.body;
+  const resolved = await resolveSessionDisputeAdmin(
+    req.params.id as string,
+    req.user.userId,
+    outcome,
+    notes
+  );
+  res.status(200).json(apiResponse(true, 'Mentorship session resolved', resolved));
 };

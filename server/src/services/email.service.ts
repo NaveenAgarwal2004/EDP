@@ -158,3 +158,24 @@ export const sendRentalReminderEmail = async (
     console.error('Failed to send rental reminder email:', err.message);
   });
 };
+
+/**
+ * Send non-blocking mentorship session notification email.
+ */
+export const sendMentorshipNotificationEmail = async (
+  to: string,
+  recipientName: string,
+  subject: string,
+  bodyLine: string
+): Promise<void> => {
+  const mailOptions = {
+    ...emailDefaults,
+    to,
+    subject: `${subject} — CampusBookExchange`,
+    text: `Hello ${recipientName},\n\n${bodyLine}\n\nManage your sessions at: ${env.FRONTEND_URL}/dashboard\n\nBest,\nCampusBookExchange Team`,
+  };
+
+  transporter.sendMail(mailOptions).catch((err) => {
+    console.error('Failed to send mentorship notification email:', err.message);
+  });
+};

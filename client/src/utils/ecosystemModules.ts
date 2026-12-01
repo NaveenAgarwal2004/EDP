@@ -73,8 +73,7 @@ export const ECOSYSTEM_MODULES: readonly EcosystemModule[] = [
     label: 'Mentorship',
     shortLabel: 'Mentorship',
     path: '/mentors',
-    status: 'coming_soon',
-    plannedPhase: 'Phase 4',
+    status: 'active',
     summary:
       'Connect with approved seniors for subject strategy, projects, exam prep, and campus guidance.',
     plannedHighlights: [

@@ -21,6 +21,12 @@ import {
   ListingCard,
 } from '@/features/listings';
 import { useMyRentals, RentalTransactionCard } from '@/features/rentals';
+import {
+  useMyMentorProfile,
+  useMySessions,
+  AvailabilityManager,
+  SessionCard,
+} from '@/features/mentorship';
 import { useFulfillDemand, useDeleteDemand } from '@/features/demands';
 import { Button, Badge } from '@/components/ui';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -34,9 +40,17 @@ import {
   Bookmark,
   Handshake,
   CheckCircle2,
+  GraduationCap,
 } from 'lucide-react';
 
-type DashboardTab = 'listings' | 'demands' | 'saved' | 'rentals' | 'stats' | 'profile';
+type DashboardTab =
+  | 'listings'
+  | 'demands'
+  | 'saved'
+  | 'rentals'
+  | 'mentorship'
+  | 'stats'
+  | 'profile';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -65,12 +79,16 @@ export const DashboardPage: React.FC = () => {
   const rentalsQuery = useMyRentals(Boolean(user));
   const exchangesQuery = useMyExchanges(Boolean(user));
   const confirmExchangeMutation = useConfirmExchange();
+  const mentorProfileQuery = useMyMentorProfile(Boolean(user));
+  const sessionsQuery = useMySessions(Boolean(user));
 
   const listings = listingsData?.data || [];
   const demands = demandsData?.data || [];
   const savedListings = savedQuery.data?.data || [];
   const rentals = rentalsQuery.data?.data || [];
   const exchanges = exchangesQuery.data?.data || [];
+  const mentorData = mentorProfileQuery.data?.data;
+  const sessions = sessionsQuery.data?.data || [];
 
   return (
     <PageWrapper>
@@ -194,6 +212,24 @@ export const DashboardPage: React.FC = () => {
             <span>Rentals &amp; Exchanges</span>
             <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">
               {rentals.length + exchanges.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'mentorship'}
+            onClick={() => setActiveTab('mentorship')}
+            className={`min-h-[44px] pb-3 px-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'mentorship'
+                ? 'text-indigo-600 border-b-2 border-indigo-600 font-bold'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>Mentorship</span>
+            <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">
+              {sessions.length}
             </span>
           </button>
 
@@ -482,7 +518,83 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 5: Stats & Impact */}
+        {/* Tab 5: Mentorship Hub (Mentor Profile + Sessions) */}
+        {activeTab === 'mentorship' && (
+          <div className="space-y-8">
+            <section className="space-y-4">
+              {mentorProfileQuery.isError ? (
+                <ErrorMessage
+                  message="Could not load mentor settings."
+                  onRetry={() => mentorProfileQuery.refetch()}
+                />
+              ) : mentorData?.profile ? (
+                <AvailabilityManager
+                  profile={mentorData.profile}
+                  availability={mentorData.availability || []}
+                />
+              ) : (
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <h2 className="text-base font-bold text-slate-900">
+                      Interested in Mentoring Juniors?
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Opt in as a senior mentor to share academic strategy, skills, and project
+                      guidance during the free campus pilot.
+                    </p>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <Link to="/mentors">
+                      <Button variant="secondary" size="sm">
+                        Browse Mentors
+                      </Button>
+                    </Link>
+                    <Link to="/mentors/apply">
+                      <Button variant="primary" size="sm">
+                        Apply as Mentor
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold text-slate-900">My Mentorship Sessions</h2>
+                <span className="text-xs text-slate-500">{sessions.length} sessions</span>
+              </div>
+              {sessionsQuery.isError ? (
+                <ErrorMessage
+                  message="Could not load your mentorship sessions."
+                  onRetry={() => sessionsQuery.refetch()}
+                />
+              ) : sessionsQuery.isLoading ? (
+                <div className="h-32 bg-white border border-slate-200 rounded-2xl animate-pulse" />
+              ) : sessions.length === 0 ? (
+                <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                  No mentorship sessions yet.{' '}
+                  <Link to="/mentors" className="text-indigo-600 font-semibold underline">
+                    Explore approved campus mentors
+                  </Link>{' '}
+                  to book a free session.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {sessions.map((session) => (
+                    <SessionCard
+                      key={session._id}
+                      session={session}
+                      currentUserId={user?.id || ''}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* Tab 6: Stats & Impact */}
         {activeTab === 'stats' && <DashboardStats listings={listings} demands={demands} />}
 
         {/* Tab 4: Profile & Privacy Settings */}
