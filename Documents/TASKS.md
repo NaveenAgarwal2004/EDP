@@ -53,8 +53,8 @@
 ---
 
 ## Phase 5 — Academic Resource Library
-- [ ] **V2-501** — Implement `AcademicResource`, `ResourceBookmark`, `ResourceAccess`, `ResourceReport` models and `/resources/*` APIs
-- [ ] **V2-502** — Add magic-byte file signature validation, server-gated protected/expiring downloads (never raw public URLs for gated content), copyright report & takedown workflow; build Resources UI + tests
+- [x] **V2-501** — Implement `AcademicResource`, `ResourceBookmark`, `ResourceAccess`, `ResourceReport` models and `/resources/*` APIs
+- [x] **V2-502** — Add magic-byte file signature validation, server-gated protected/expiring downloads (never raw public URLs for gated content), copyright report & takedown workflow; build Resources UI + tests
 
 ---
 

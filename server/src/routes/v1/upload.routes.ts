@@ -1,8 +1,11 @@
 import { Router } from 'express';
-import { uploadListingImages } from '../../controllers/upload.controller';
+import { uploadListingImages, uploadResourcePdfHandler } from '../../controllers/upload.controller';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { requireEmailVerified } from '../../middleware/emailVerified.middleware';
-import { uploadMiddleware } from '../../middleware/upload.middleware';
+import {
+  uploadMiddleware,
+  uploadResourcePdfMiddleware,
+} from '../../middleware/upload.middleware';
 import { uploadLimiter } from '../../middleware/rateLimiter';
 import { asyncHandler } from '../../utils/asyncHandler';
 
@@ -16,6 +19,16 @@ router.post(
   uploadLimiter,
   uploadMiddleware,
   asyncHandler(uploadListingImages)
+);
+
+// POST /api/v1/upload/resource — Upload validated PDF for Academic Resource Library
+router.post(
+  '/resource',
+  requireAuth,
+  requireEmailVerified,
+  uploadLimiter,
+  uploadResourcePdfMiddleware,
+  asyncHandler(uploadResourcePdfHandler)
 );
 
 export default router;

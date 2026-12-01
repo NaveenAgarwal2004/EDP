@@ -43,6 +43,11 @@ const hasValidImageSignature = (buf: Buffer): boolean => {
   return false;
 };
 
+export const hasValidPdfSignature = (buf: Buffer): boolean => {
+  if (buf.length < 8) return false;
+  return buf.subarray(0, 5).toString('ascii') === '%PDF-';
+};
+
 const storage = multer.memoryStorage();
 
 const multerUpload = multer({
@@ -67,6 +72,47 @@ export const uploadMiddleware = (req: Request, res: Response, next: NextFunction
         next(new ApiError(400, 'Uploaded file content does not match a valid JPEG, PNG, or WebP image'));
         return;
       }
+    }
+
+    next();
+  });
+};
+
+const multerPdfUpload = multer({
+  storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB max per PDF
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === 'application/pdf') {
+      cb(null, true);
+    } else {
+      cb(new ApiError(400, 'Invalid document format. Only PDF files are allowed.'));
+    }
+  },
+}).single('file');
+
+export const uploadResourcePdfMiddleware = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void => {
+  multerPdfUpload(req, res, (err) => {
+    if (err) {
+      next(err);
+      return;
+    }
+
+    const file = req.file;
+    if (!file) {
+      next(new ApiError(400, 'Please attach a PDF file'));
+      return;
+    }
+
+    if (!hasValidPdfSignature(file.buffer)) {
+      next(new ApiError(400, 'Uploaded file content does not match a valid PDF signature (%PDF-)'));
+      return;
     }
 
     next();

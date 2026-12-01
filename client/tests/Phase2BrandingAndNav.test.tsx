@@ -65,7 +65,7 @@ describe('Phase 2 — V2 Branding, Navigation, Coming Soon & UI States', () => {
     expect(screen.getAllByText('Resources').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Campus Guide').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Campus Plus').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/Coming Soon/i).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText(/Coming Soon/i).length).toBeGreaterThanOrEqual(2);
 
     await waitFor(() => {
       expect(screen.getByText('No listings yet')).toBeInTheDocument();
@@ -90,10 +90,10 @@ describe('Phase 2 — V2 Branding, Navigation, Coming Soon & UI States', () => {
   });
 
   it('renders honest Coming Soon preview pages for unshipped modules without mock bookings', () => {
-    renderAppTree(<ModuleComingSoonPage moduleId="resources" />, '/resources');
+    renderAppTree(<ModuleComingSoonPage moduleId="campus-guide" />, '/campus-guide');
 
-    expect(screen.getByRole('heading', { name: /Resources/i })).toBeInTheDocument();
-    expect(screen.getByText(/Coming Soon · Phase 5/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Campus Guide/i })).toBeInTheDocument();
+    expect(screen.getByText(/Coming Soon · Phase 6/i)).toBeInTheDocument();
     expect(screen.getByText(/Build Honesty Notice/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Browse Live Marketplace/i })).toHaveAttribute(
       'href',

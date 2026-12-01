@@ -17,6 +17,8 @@ import { AdminPage } from '@/pages/AdminPage';
 import { MentorsPage } from '@/pages/MentorsPage';
 import { MentorApplyPage } from '@/pages/MentorApplyPage';
 import { MentorDetailPage } from '@/pages/MentorDetailPage';
+import { ResourcesPage } from '@/pages/ResourcesPage';
+import { ResourceDetailPage } from '@/pages/ResourceDetailPage';
 import { ModuleComingSoonPage } from '@/pages/ModuleComingSoonPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProtectedRoute, VerifiedRoute, AdminRoute } from '@/components/common/ProtectedRoute';
@@ -55,7 +57,8 @@ export const Router: React.FC = () => {
           }
         />
         <Route path="/mentors/:id" element={<MentorDetailPage />} />
-        <Route path="/resources" element={<ModuleComingSoonPage moduleId="resources" />} />
+        <Route path="/resources" element={<ResourcesPage />} />
+        <Route path="/resources/:id" element={<ResourceDetailPage />} />
         <Route path="/campus-guide" element={<ModuleComingSoonPage moduleId="campus-guide" />} />
         <Route path="/campus-plus" element={<ModuleComingSoonPage moduleId="campus-plus" />} />
         <Route path="/login" element={<LoginPage />} />

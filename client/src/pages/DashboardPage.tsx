@@ -27,6 +27,11 @@ import {
   AvailabilityManager,
   SessionCard,
 } from '@/features/mentorship';
+import {
+  useSavedResources,
+  useMyResources,
+  ResourceCard,
+} from '@/features/resources';
 import { useFulfillDemand, useDeleteDemand } from '@/features/demands';
 import { Button, Badge } from '@/components/ui';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -81,6 +86,8 @@ export const DashboardPage: React.FC = () => {
   const confirmExchangeMutation = useConfirmExchange();
   const mentorProfileQuery = useMyMentorProfile(Boolean(user));
   const sessionsQuery = useMySessions(Boolean(user));
+  const savedResourcesQuery = useSavedResources(Boolean(user));
+  const myResourcesQuery = useMyResources(Boolean(user));
 
   const listings = listingsData?.data || [];
   const demands = demandsData?.data || [];
@@ -89,6 +96,8 @@ export const DashboardPage: React.FC = () => {
   const exchanges = exchangesQuery.data?.data || [];
   const mentorData = mentorProfileQuery.data?.data;
   const sessions = sessionsQuery.data?.data || [];
+  const savedResources = savedResourcesQuery.data?.data || [];
+  const myResources = myResourcesQuery.data?.data || [];
 
   return (
     <PageWrapper>
@@ -408,6 +417,67 @@ export const DashboardPage: React.FC = () => {
                 ))}
               </div>
             )}
+
+            {/* Saved Academic Resources & My Submissions */}
+            <div className="pt-6 border-t border-slate-200 space-y-6">
+              <div className="space-y-3">
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  Saved Academic Resources ({savedResources.length})
+                </h2>
+                {savedResources.length === 0 ? (
+                  <div className="p-6 bg-white border border-slate-200 rounded-2xl text-xs text-slate-500">
+                    No saved study resources yet.{' '}
+                    <Link to="/resources" className="text-indigo-600 font-semibold underline">
+                      Browse Academic Resources
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {savedResources.map((item) => (
+                      <ResourceCard key={item.bookmarkId} resource={item.resource} />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  My Resource Submissions ({myResources.length})
+                </h2>
+                {myResources.length === 0 ? (
+                  <div className="p-6 bg-white border border-slate-200 rounded-2xl text-xs text-slate-500">
+                    You have not uploaded any study guides or notes yet.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {myResources.map((res) => (
+                      <div
+                        key={res._id}
+                        className="p-4 bg-white border border-slate-200 rounded-2xl flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900">{res.title}</div>
+                          <div className="text-slate-500">
+                            {res.course} · {res.category}
+                          </div>
+                        </div>
+                        <Badge
+                          variant={
+                            res.status === 'approved'
+                              ? 'success'
+                              : res.status === 'pending'
+                              ? 'warning'
+                              : 'danger'
+                          }
+                        >
+                          {res.status}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 

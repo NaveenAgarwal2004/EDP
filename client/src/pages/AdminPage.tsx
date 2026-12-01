@@ -29,6 +29,12 @@ import {
   useAdminResolveSession,
   SessionStatusBadge,
 } from '@/features/mentorship';
+import {
+  useAdminResources,
+  useAdminReviewResource,
+  useAdminResourceReports,
+  useAdminResolveResourceReport,
+} from '@/features/resources';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Button, Input } from '@/components/ui';
 import { Spinner } from '@/components/ui/Spinner';
@@ -43,10 +49,11 @@ import {
   CheckCircle2,
   AlertTriangle,
   GraduationCap,
+  FileText,
 } from 'lucide-react';
 import { CAMPUSES } from '@/utils/constants';
 
-type AdminTab = 'users' | 'listings' | 'demands' | 'reports' | 'rentals' | 'mentors';
+type AdminTab = 'users' | 'listings' | 'demands' | 'reports' | 'rentals' | 'mentors' | 'resources';
 
 export const AdminPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('reports');
@@ -79,6 +86,10 @@ export const AdminPage: React.FC = () => {
   const adminSessionsQuery = useAdminSessions(activeTab === 'mentors', {
     campus: campusFilter || undefined,
   });
+  const adminResourcesQuery = useAdminResources(activeTab === 'resources', {
+    campus: campusFilter || undefined,
+  });
+  const resourceReportsQuery = useAdminResourceReports(activeTab === 'resources');
 
   const toggleActiveMutation = useToggleUserActive();
   const toggleVerifiedMutation = useToggleUserVerified();
@@ -87,6 +98,8 @@ export const AdminPage: React.FC = () => {
   const resolveRentalMutation = useAdminResolveRentalDispute();
   const reviewMentorMutation = useAdminReviewMentor();
   const resolveSessionMutation = useAdminResolveSession();
+  const reviewResourceMutation = useAdminReviewResource();
+  const resolveResourceReportMutation = useAdminResolveResourceReport();
 
   const showNotification = (type: 'success' | 'error', text: string) => {
     setActionMessage({ type, text });
@@ -115,9 +128,11 @@ export const AdminPage: React.FC = () => {
       ? rentalsQuery.isLoading || rentalsQuery.isFetching
       : activeTab === 'mentors'
       ? mentorsQuery.isLoading || adminSessionsQuery.isLoading
+      : activeTab === 'resources'
+      ? adminResourcesQuery.isLoading || resourceReportsQuery.isLoading
       : paginatedQuery.isLoading || paginatedQuery.isFetching;
   const pagination =
-    activeTab === 'rentals' || activeTab === 'mentors'
+    activeTab === 'rentals' || activeTab === 'mentors' || activeTab === 'resources'
       ? undefined
       : paginatedQuery.data?.data?.pagination;
   const totalPages = pagination?.totalPages || 1;
@@ -126,6 +141,8 @@ export const AdminPage: React.FC = () => {
       ? rentalsQuery.data?.data?.length || 0
       : activeTab === 'mentors'
       ? mentorsQuery.data?.data?.length || 0
+      : activeTab === 'resources'
+      ? adminResourcesQuery.data?.data?.length || 0
       : pagination?.total || 0;
 
   const reports = reportsQuery.data?.data?.items || [];
@@ -135,6 +152,8 @@ export const AdminPage: React.FC = () => {
   const rentals = rentalsQuery.data?.data || [];
   const mentorsList = mentorsQuery.data?.data || [];
   const adminSessions = adminSessionsQuery.data?.data || [];
+  const adminResources = adminResourcesQuery.data?.data || [];
+  const resourceReports = resourceReportsQuery.data?.data || [];
 
   const pendingReportsCount = reports.filter((r) => r.status === 'pending').length;
 
@@ -222,6 +241,9 @@ export const AdminPage: React.FC = () => {
                 } else if (activeTab === 'mentors') {
                   mentorsQuery.refetch();
                   adminSessionsQuery.refetch();
+                } else if (activeTab === 'resources') {
+                  adminResourcesQuery.refetch();
+                  resourceReportsQuery.refetch();
                 } else {
                   paginatedQuery.refetch();
                 }
@@ -346,6 +368,19 @@ export const AdminPage: React.FC = () => {
             <GraduationCap className="w-4 h-4" />
             Mentors &amp; Sessions
           </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('resources')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'resources'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            Resources &amp; Copyright
+          </button>
         </div>
 
         {/* Filters & Search Toolbar */}
@@ -392,6 +427,8 @@ export const AdminPage: React.FC = () => {
           ? rentalsQuery.isError
           : activeTab === 'mentors'
           ? mentorsQuery.isError || adminSessionsQuery.isError
+          : activeTab === 'resources'
+          ? adminResourcesQuery.isError || resourceReportsQuery.isError
           : paginatedQuery.isError) ? (
           <ErrorMessage
             message="Failed to load administrative records from server."
@@ -401,6 +438,9 @@ export const AdminPage: React.FC = () => {
               } else if (activeTab === 'mentors') {
                 mentorsQuery.refetch();
                 adminSessionsQuery.refetch();
+              } else if (activeTab === 'resources') {
+                adminResourcesQuery.refetch();
+                resourceReportsQuery.refetch();
               } else {
                 paginatedQuery.refetch();
               }
@@ -665,6 +705,165 @@ export const AdminPage: React.FC = () => {
                               }}
                             >
                               Cancel Session
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'resources' && (
+              <div className="space-y-8">
+                <section className="space-y-3">
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500">
+                    Academic Resource Submissions ({adminResources.length})
+                  </h2>
+                  {adminResources.length === 0 ? (
+                    <div className="p-6 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                      No submitted resources found.
+                    </div>
+                  ) : (
+                    adminResources.map((r) => (
+                      <div
+                        key={r._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-full font-bold bg-sky-50 text-sky-700 uppercase text-[10px]">
+                              {r.status}
+                            </span>
+                            <span className="font-semibold text-slate-500">
+                              {r.campus} · {r.course} · {r.accessLevel.toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="font-bold text-sm text-slate-900">{r.title}</div>
+                          <div className="text-slate-500">
+                            Attribution: {r.attribution} · Uploaded by {r.uploader?.name || 'Student'}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2 shrink-0">
+                          {r.status !== 'approved' && r.status !== 'taken_down' && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              isLoading={reviewResourceMutation.isPending}
+                              onClick={async () => {
+                                await reviewResourceMutation.mutateAsync({
+                                  id: r._id,
+                                  status: 'approved',
+                                });
+                                showNotification('success', 'Resource approved cleanly.');
+                              }}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          {r.status === 'pending' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              isLoading={reviewResourceMutation.isPending}
+                              onClick={async () => {
+                                await reviewResourceMutation.mutateAsync({
+                                  id: r._id,
+                                  status: 'rejected',
+                                  moderationNote: 'Does not meet academic policy',
+                                });
+                                showNotification('success', 'Resource rejected.');
+                              }}
+                            >
+                              Reject
+                            </Button>
+                          )}
+                          {r.status !== 'taken_down' && (
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              isLoading={reviewResourceMutation.isPending}
+                              onClick={async () => {
+                                await reviewResourceMutation.mutateAsync({
+                                  id: r._id,
+                                  status: 'taken_down',
+                                  takedownReason: 'Copyright / policy takedown by moderator',
+                                });
+                                showNotification('success', 'Resource taken down.');
+                              }}
+                            >
+                              Take Down
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500">
+                    Copyright &amp; Content Reports ({resourceReports.length})
+                  </h2>
+                  {resourceReports.length === 0 ? (
+                    <div className="p-6 bg-white border border-slate-200 rounded-2xl text-center text-xs text-slate-500">
+                      No copyright or policy reports open.
+                    </div>
+                  ) : (
+                    resourceReports.map((rep) => (
+                      <div
+                        key={rep._id}
+                        className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-full font-bold bg-rose-50 text-rose-700 uppercase text-[10px]">
+                              {rep.reason.replace(/_/g, ' ')}
+                            </span>
+                            <span className="text-slate-500 font-semibold">
+                              Status: {rep.status}
+                            </span>
+                          </div>
+                          <div className="font-bold text-sm text-slate-900">
+                            {rep.resource?.title || 'Resource'}
+                          </div>
+                          <p className="text-slate-600">{rep.details || 'No details provided'}</p>
+                        </div>
+                        {rep.status === 'pending' && (
+                          <div className="flex gap-2 shrink-0">
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              isLoading={resolveResourceReportMutation.isPending}
+                              onClick={async () => {
+                                await resolveResourceReportMutation.mutateAsync({
+                                  id: rep._id,
+                                  status: 'taken_down',
+                                  resolutionNote: 'Confirmed copyright/policy violation; taken down',
+                                });
+                                showNotification(
+                                  'success',
+                                  'Resource taken down and report resolved.'
+                                );
+                              }}
+                            >
+                              Take Down Resource
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              isLoading={resolveResourceReportMutation.isPending}
+                              onClick={async () => {
+                                await resolveResourceReportMutation.mutateAsync({
+                                  id: rep._id,
+                                  status: 'dismissed',
+                                  resolutionNote: 'Reviewed and dismissed',
+                                });
+                                showNotification('success', 'Report dismissed.');
+                              }}
+                            >
+                              Dismiss
                             </Button>
                           </div>
                         )}

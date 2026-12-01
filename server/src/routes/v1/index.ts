@@ -10,6 +10,7 @@ import statsRoutes from './stats.routes';
 import rentalRoutes from './rental.routes';
 import mentorRoutes from './mentor.routes';
 import sessionRoutes from './session.routes';
+import resourceRoutes from './resource.routes';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/stats', statsRoutes);
 router.use('/rentals', rentalRoutes);
 router.use('/mentors', mentorRoutes);
 router.use('/sessions', sessionRoutes);
+router.use('/resources', resourceRoutes);
 
 export default router;

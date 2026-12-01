@@ -14,6 +14,10 @@ import {
   reviewMentorAdminHandler,
   getSessionsAdminHandler,
   resolveSessionAdminHandler,
+  getResourcesAdminHandler,
+  reviewResourceAdminHandler,
+  getResourceReportsAdminHandler,
+  resolveResourceReportAdminHandler,
 } from '../../controllers/admin.controller';
 import { requireAuth } from '../../middleware/auth.middleware';
 import { requireAdmin } from '../../middleware/admin.middleware';
@@ -25,6 +29,10 @@ import {
   adminReviewMentorSchema,
   adminResolveSessionSchema,
 } from '../../schemas/mentorship.schema';
+import {
+  adminReviewResourceSchema,
+  adminResolveResourceReportSchema,
+} from '../../schemas/resource.schema';
 
 const router = Router();
 
@@ -67,6 +75,20 @@ router.patch(
   '/sessions/:id/resolve',
   validate(adminResolveSessionSchema),
   asyncHandler(resolveSessionAdminHandler)
+);
+
+// Academic Resources & Copyright Takedowns
+router.get('/resources', asyncHandler(getResourcesAdminHandler));
+router.patch(
+  '/resources/:id/review',
+  validate(adminReviewResourceSchema),
+  asyncHandler(reviewResourceAdminHandler)
+);
+router.get('/resource-reports', asyncHandler(getResourceReportsAdminHandler));
+router.patch(
+  '/resource-reports/:id/resolve',
+  validate(adminResolveResourceReportSchema),
+  asyncHandler(resolveResourceReportAdminHandler)
 );
 
 export default router;

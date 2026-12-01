@@ -17,6 +17,12 @@ import {
   getSessionsAdmin,
   resolveSessionDisputeAdmin,
 } from '../services/mentorship.service';
+import {
+  getResourcesAdmin,
+  reviewResourceAdmin,
+  getResourceReportsAdmin,
+  resolveResourceReportAdmin,
+} from '../services/resource.service';
 import { apiResponse } from '../utils/apiResponse';
 import { ApiError } from '../utils/ApiError';
 
@@ -216,4 +222,57 @@ export const resolveSessionAdminHandler = async (req: Request, res: Response): P
     notes
   );
   res.status(200).json(apiResponse(true, 'Mentorship session resolved', resolved));
+};
+
+/**
+ * GET /api/v1/admin/resources
+ */
+export const getResourcesAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  const status = req.query.status as string | undefined;
+  const campus = req.query.campus as string | undefined;
+  const items = await getResourcesAdmin(status, campus);
+  res.status(200).json(apiResponse(true, 'Admin resources fetched successfully', items));
+};
+
+/**
+ * PATCH /api/v1/admin/resources/:id/review
+ */
+export const reviewResourceAdminHandler = async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const updated = await reviewResourceAdmin(
+    req.params.id as string,
+    req.user.userId,
+    req.body
+  );
+  res.status(200).json(apiResponse(true, `Resource status updated to ${updated.status}`, updated));
+};
+
+/**
+ * GET /api/v1/admin/resource-reports
+ */
+export const getResourceReportsAdminHandler = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const status = req.query.status as string | undefined;
+  const reports = await getResourceReportsAdmin(status);
+  res.status(200).json(apiResponse(true, 'Resource copyright reports fetched', reports));
+};
+
+/**
+ * PATCH /api/v1/admin/resource-reports/:id/resolve
+ */
+export const resolveResourceReportAdminHandler = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) throw new ApiError(401, 'Authentication required');
+
+  const resolved = await resolveResourceReportAdmin(
+    req.params.id as string,
+    req.user.userId,
+    req.body
+  );
+  res.status(200).json(apiResponse(true, 'Resource copyright report resolved', resolved));
 };

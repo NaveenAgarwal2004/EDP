@@ -91,8 +91,7 @@ export const ECOSYSTEM_MODULES: readonly EcosystemModule[] = [
     label: 'Resources',
     shortLabel: 'Resources',
     path: '/resources',
-    status: 'coming_soon',
-    plannedPhase: 'Phase 5',
+    status: 'active',
     summary:
       'Curated notes, study guides, practice sets, and roadmaps shared ethically by verified seniors.',
     plannedHighlights: [

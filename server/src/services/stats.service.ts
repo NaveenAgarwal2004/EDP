@@ -39,28 +39,38 @@ export const getStats = async (): Promise<{
 };
 
 /**
- * Increment a stat field. Fire-and-forget per RULES.md.
+ * Increment a stat field safely (awaitable or fire-and-forget without unhandled rejections).
  */
-export const increment = (field: StatField, amount = 1): void => {
-  PlatformStats.findOneAndUpdate(
-    {},
-    { $inc: { [field]: amount } },
-    { upsert: true, returnDocument: 'after' }
-  ).catch((err) => {
-    console.error(`Failed to increment platform stat ${field}:`, err.message);
-  });
+export const increment = async (field: StatField, amount = 1): Promise<void> => {
+  try {
+    await PlatformStats.findOneAndUpdate(
+      {},
+      { $inc: { [field]: amount } },
+      { upsert: true, returnDocument: 'after' }
+    );
+  } catch (err) {
+    console.error(
+      `Failed to increment platform stat ${field}:`,
+      err instanceof Error ? err.message : err
+    );
+  }
 };
 
 /**
- * Increment total savings in INR. Fire-and-forget per RULES.md.
+ * Increment total savings in INR safely (awaitable or fire-and-forget without unhandled rejections).
  */
-export const incrementSavings = (amount: number): void => {
+export const incrementSavings = async (amount: number): Promise<void> => {
   if (amount <= 0) return;
-  PlatformStats.findOneAndUpdate(
-    {},
-    { $inc: { estimatedSavings: amount } },
-    { upsert: true, returnDocument: 'after' }
-  ).catch((err) => {
-    console.error('Failed to increment estimatedSavings:', err.message);
-  });
+  try {
+    await PlatformStats.findOneAndUpdate(
+      {},
+      { $inc: { estimatedSavings: amount } },
+      { upsert: true, returnDocument: 'after' }
+    );
+  } catch (err) {
+    console.error(
+      'Failed to increment estimatedSavings:',
+      err instanceof Error ? err.message : err
+    );
+  }
 };

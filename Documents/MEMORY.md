@@ -53,6 +53,18 @@
   - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **4 files / 12 tests passed** (`tests/mentorship.test.ts` concurrent slot race `[201, 409]`, approval/privacy/review lifecycle + existing suites).
   - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 141 files), **4 files / 12 tests passed** (`tests/Phase4Mentorship.test.tsx` + existing suites), `vite build` (`1.43s`, PWA `dist/sw.js`).
 
+### Phase 5 — Academic Resource Library (Complete & Verified)
+- **Models, Protected Storage & Magic-Byte PDF Validation (`V2-501`, `V2-502`):**
+  - Added `AcademicResource.model.ts` (hiding `storagePublicId`, `storageUrl`, `externalUrl` with `select: false`), `ResourceBookmark.model.ts`, `ResourceAccess.model.ts`, `ResourceReport.model.ts`, `resource.schema.ts`, `resourceStorage.service.ts` (Cloudinary authenticated raw storage + 120s HMAC-SHA256 expiring download URLs), `resource.service.ts`, `resource.controller.ts`, and `resource.routes.ts` (`/api/v1/resources/*`).
+  - Extended `upload.middleware.ts` (`uploadResourcePdfMiddleware`) & `POST /api/v1/upload/resource` with `%PDF-` magic-byte validation (`hasValidPdfSignature`) + 10 MB limit.
+  - Enforced server-side Campus Plus entitlement checks (`403` + `ResourceAccess` denial log for non-entitled `plus` requests), cross-campus isolation (`403`), attribution + copyright pledge, copyright reporting (`POST /api/v1/resources/:id/report`), and instant admin takedowns (`GET /api/v1/admin/resources`, `PATCH /api/v1/admin/resources/:id/review`, `GET /api/v1/admin/resource-reports`, `PATCH /api/v1/admin/resource-reports/:id/resolve`).
+  - Also fixed `stats.service.ts` (`increment` / `incrementSavings`) to return awaitable `Promise<void>` so confirmed exchange savings persist reliably without race conditions.
+- **Frontend UI (`V2-502`):**
+  - Graduated `resources` to active in `ecosystemModules.ts`; added `resource.types.ts`, `features/resources/` (`resourceApi.ts`, `useResources.ts`, `ResourceCard.tsx`, `SubmitResourceModal.tsx`), `ResourcesPage.tsx`, `ResourceDetailPage.tsx`, Dashboard **Saved Books & Resources** + **My Resource Submissions**, and Admin **Resources & Copyright** moderation tab.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit && npm run build && npm test` → **0 errors**, **5 files / 14 tests passed** (`tests/resources.security.test.ts` PDF magic bytes, raw URL hiding, Plus gating, tampered/signed download, copyright takedown + existing suites).
+  - `client`: `npx tsc --noEmit && npm run lint && npm test && npm run build` → **0 TS errors**, **0 warnings / 0 errors** (`oxlint` on 150 files), **5 files / 14 tests passed** (`tests/Phase5Resources.test.tsx` + updated `Phase2BrandingAndNav.test.tsx` + existing suites), `vite build` (`7.14s`, PWA `dist/sw.js`).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -64,4 +76,4 @@
 ---
 
 ## Next Step
-→ Review Phase 4 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 5 — Academic Resource Library** (`V2-501`–`V2-502`).
+→ Review Phase 5 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 6 — Campus Guide** (`V2-601`).
