@@ -113,6 +113,17 @@
   - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **10 files / 20 tests passed** (`tests/adminGovernance.test.ts` verifying RBAC `403` protection, unified `AdminAuditLog` recording, and campus-scoped analytics + all prior suites).
   - `client`: `npx tsc --noEmit`, `oxlint` (**0 warnings / 0 errors** on 180 files), `npm test` (**10 files / 21 tests passed**, including `tests/Phase10AdminAnalytics.test.tsx`), `tsc -b && vite build` (`1.60s`, PWA `dist/sw.js`).
 
+### Phase 11 — Security, QA & Release Gates (`V2-1101`)
+- **Completed:**
+  - Server hardening & health: enhanced `GET /api/health` in `server/src/index.ts` with `uptimeSeconds` and `dbConnected`; verified Helmet security headers, strict CORS origin matching, Express 5 in-place NoSQL sanitization (`$gt`/`$ne`), production error stack hiding, and `runListingExpiryJob()` cron execution in `server/tests/securityReleaseGate.test.ts`.
+  - Frontend performance & accessibility: applied `React.lazy` + `Suspense` route code-splitting in `client/src/app/Router.tsx` (eliminating bundle size warnings and reducing main JS chunk to `477.88 kB` / `134.78 kB` gzip) and verified skip-to-content / ARIA landmarks / 44px touch targets / 404 recovery in `client/tests/Phase11QaAccessibility.test.tsx`.
+  - Documentation & CI: added `Documents/RELEASE_RUNBOOK.md` (pre-release gates, secrets checklist, free-tier health monitoring, rollback runbook) and updated `README.md` & `Documents/TEST_PLAN.md`.
+- **Verification Evidence (2026-12-01):**
+  - `server`: `npx tsc --noEmit; npm run build; npm test` → **0 errors**, **11 test files passed (11), 23 tests passed (23)**.
+  - `client`: `npx tsc --noEmit`, `oxlint` (**0 warnings / 0 errors** across 181 files), `vitest run` (**11 test files passed (11), 23 tests passed (23)**, `maxWorkers: 2`), `tsc -b && vite build` (`15.04s`, 0 chunk warnings, PWA `27` precache entries + `dist/sw.js`).
+  - Live Local Full-Stack HTTP Smoke Check (`server/dist/index.js` on port `5055` w/ `MongoMemoryServer` + `vite preview` on port `4173`): `/api/health` (`200`, `dbConnected: true`), `/api/v1/stats` (`200`), `/api/v1/subscriptions/plans` (`200`), `/api/v1/listings` (`200`), `/api/v1/mentors` (`200`), `/api/v1/resources` (`200`), `/api/v1/campus-guide` (`200`), `POST /api/v1/ai/search-assist` (`200`), `/` (`200`), `/manifest.webmanifest` (`200`), `/icons/icon-192x192.png` (`200`), `/sw.js` (`200`).
+  - Explicitly deferred: downloading Playwright Chromium binaries (offline sandbox) and merging/deploying to `main`/Render/Vercel (requires explicit user deployment approval).
+
 ---
 
 ## Unresolved Production / Free-Tier Limitations (Documented Before Phase 2)
@@ -124,4 +135,4 @@
 ---
 
 ## Next Step
-→ Review Phase 10 milestone verification, commit `feature/campus-v2` locally, and approve **Phase 11 — Security, QA & Release Gates** (`V2-1101`).
+→ Commit Phase 11 locally on `feature/campus-v2`, review `Documents/RELEASE_RUNBOOK.md`, and run external Render/Vercel deployment + Playwright E2E in CI/production when ready.

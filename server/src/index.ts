@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
+import mongoose from 'mongoose';
 import mongoSanitize from 'express-mongo-sanitize';
 import * as Sentry from '@sentry/node';
 
@@ -51,7 +52,12 @@ app.use(generalLimiter);
 
 // ── Health Check (outside /api/v1/) ──────────────────────────
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', ts: Date.now() });
+  res.json({
+    status: 'ok',
+    uptimeSeconds: Math.round(process.uptime()),
+    dbConnected: mongoose.connection.readyState === 1,
+    ts: Date.now(),
+  });
 });
 
 // ── API v1 Routes ────────────────────────────────────────────

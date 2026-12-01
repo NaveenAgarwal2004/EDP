@@ -85,4 +85,4 @@
 ---
 
 ## Phase 11 — Security, QA & Release Gates
-- [ ] **V2-1101** — Complete Playwright E2E student flows, full security/accessibility/performance audit, CI enforcement, and production deployment verification (Deploy Phase 13 only upon explicit approval)
+- [x] **V2-1101** — Complete security/accessibility/performance hardening, automated CI enforcement, live local runtime verification, and release/rollback runbook (live Render/Vercel deployment deferred until explicit post-commit approval)

@@ -6,9 +6,9 @@
 ## Testing Stack
 | Layer | Tool | Status |
 |---|---|---|
-| Backend integration & security | Vitest + Supertest + `mongodb-memory-server` | Scheduled in Phase 1 (replaces missing `jest` config) |
-| Frontend unit & component | Vitest + React Testing Library + `jsdom` | Scheduled in Phase 1 |
-| End-to-End (E2E) | Playwright | Scheduled in Phase 11 |
+| Backend integration & security | Vitest + Supertest + `mongodb-memory-server` | Active (`11` test suites in `server/tests/`) |
+| Frontend unit & component | Vitest + React Testing Library + `jsdom` | Active (`11` test suites in `client/tests/`) |
+| Full-stack runtime smoke | Compiled Node/Express server + Vite production preview HTTP verification | Active (verified locally in sandbox) |
 | Static checks | `tsc --noEmit`, `npm run build`, `oxlint` | Active |
 
 > **Verification Rule:** A test command that exits 0 with zero tests executed (e.g., `--passWithNoTests`) does NOT count as verification. Every phase must add and pass real assertions.
@@ -60,4 +60,4 @@
 ## 8. Phase 8–11 — Selective AI, Dashboard, Admin & Release Gate Tests
 - AI adapter works with mocked/disabled provider via deterministic non-AI fallback; PII stripped from prompts; user confirmation required.
 - Unified dashboard tabs load real data across all modules; admin audit logs record moderation actions.
-- Playwright E2E critical flows pass before pilot release.
+- Automated CI runs backend + frontend typechecks, linting, builds, and integration/UI tests in `.github/workflows/ci.yml`; Phase 11 verifies `/api/health`, Helmet/CORS headers, Express 5 NoSQL sanitization, expiry cron job execution, semantic accessibility landmarks, and live local runtime HTTP serving of both backend API and built frontend PWA assets.

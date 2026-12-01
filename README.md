@@ -19,7 +19,8 @@ A campus-verified academic ecosystem and peer-to-peer textbook marketplace. Stud
 | Auth & Security | JWT + bcryptjs + Email OTP (`@jecrcu.edu.in`) + Helmet + Rate Limiting + Mongo Sanitize |
 | Media & Email | Cloudinary (free tier) + Nodemailer (Gmail SMTP / swappable transport) |
 | Error Tracking | Sentry (`@sentry/react`, `@sentry/node`) |
-| Deploy | Vercel (FE) + Render (BE) + GitHub Actions CI *(planned)* |
+| Deploy & CI | Vercel (FE) + Render (BE) + GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) |
+| Testing | Vitest + Supertest + `mongodb-memory-server` (server) · Vitest + React Testing Library + `jsdom` (client) |
 
 ## Getting Started
 
@@ -52,14 +53,14 @@ npm run dev
 
 ### Verification Commands
 ```bash
-# Server
-cd server && npm run build && npx tsc --noEmit
+# Server (typecheck, build & 11 integration/security suites)
+cd server && npx tsc --noEmit && npm run build && npm test
 
-# Client
-cd client && npm run build && npx tsc --noEmit && npm run lint
+# Client (typecheck, oxlint, 11 UI/QA suites & Vite PWA production build)
+cd client && npx tsc --noEmit && npm run lint && npm test && npm run build
 ```
 
-> **Note:** Automated test suites (`vitest` + `supertest`) are scheduled in Phase 1 (`server/package.json` currently lacks an installed test runner).
+> **Release & Rollback:** See [`Documents/RELEASE_RUNBOOK.md`](Documents/RELEASE_RUNBOOK.md) for production environment checklists, health checks, free-tier mitigations, and rollback steps.
 
 ## Project Structure
 
