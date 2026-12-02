@@ -65,7 +65,7 @@ describe('Phase 2 — V2 Branding, Navigation, Coming Soon & UI States', () => {
     expect(screen.getAllByText('Resources').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Campus Guide').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Campus Plus').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/Coming Soon/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Live Now').length).toBeGreaterThanOrEqual(6);
 
     await waitFor(() => {
       expect(screen.getByText('No listings yet')).toBeInTheDocument();

@@ -96,6 +96,8 @@ export const CampusGuidePage: React.FC = () => {
             </div>
 
             <select
+              id="campus-guide-type-filter"
+              name="guidanceType"
               aria-label="Filter by guidance type"
               value={guidanceType}
               onChange={(e) => {

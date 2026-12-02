@@ -75,6 +75,8 @@ export const MentorsPage: React.FC = () => {
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
+              id="mentors-search-input"
+              name="mentorsSearch"
               type="search"
               aria-label="Search mentors by skill, subject, or topic"
               value={searchTerm}
@@ -87,7 +89,7 @@ export const MentorsPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1">
             <button
               type="button"
               onClick={() => {

@@ -81,6 +81,8 @@ export const HomePage: React.FC = () => {
               <div className="relative flex items-center shadow-md hover:shadow-lg rounded-2xl bg-white border border-slate-200/90 overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-transparent transition-all">
                 <Search className="w-5 h-5 text-slate-400 ml-4 shrink-0" aria-hidden="true" />
                 <input
+                  id="home-hero-search"
+                  name="q"
                   type="search"
                   aria-label="Search textbooks by title, author, or course code"
                   value={searchQuery}

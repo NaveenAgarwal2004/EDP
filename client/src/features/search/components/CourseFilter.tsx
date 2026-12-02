@@ -68,7 +68,10 @@ export const CourseFilter: React.FC<CourseFilterProps> = ({
       {/* Custom specific code input */}
       <div className="relative pt-1">
         <input
+          id="course-code-filter-input"
+          name="courseCode"
           type="text"
+          aria-label="Filter by specific course code"
           value={value}
           onChange={(e) => onChange(e.target.value.toUpperCase().trim())}
           placeholder="Or specific code (e.g. CS302)..."

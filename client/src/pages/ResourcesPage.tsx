@@ -80,6 +80,8 @@ export const ResourcesPage: React.FC = () => {
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="resources-search-input"
+                name="resourcesSearch"
                 type="search"
                 aria-label="Search resources by title, subject, or course code"
                 value={searchTerm}
@@ -92,6 +94,8 @@ export const ResourcesPage: React.FC = () => {
               />
             </div>
             <select
+              id="resources-access-filter"
+              name="accessLevel"
               aria-label="Filter by access level"
               value={accessLevel}
               onChange={(e) => {
@@ -106,7 +110,7 @@ export const ResourcesPage: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1">
             <button
               type="button"
               onClick={() => {

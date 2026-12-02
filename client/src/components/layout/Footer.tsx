@@ -5,11 +5,11 @@ import { ECOSYSTEM_MODULES } from '@/utils/ecosystemModules';
 
 export const Footer: React.FC = () => {
   const [currentYear] = React.useState(() => new Date().getFullYear());
-  const coreModules = ECOSYSTEM_MODULES.filter((m) =>
-    m.id === 'listings' || m.id === 'demands'
+  const coreModules = ECOSYSTEM_MODULES.filter(
+    (m) => m.id === 'marketplace' || m.id === 'demands'
   );
   const v2Modules = ECOSYSTEM_MODULES.filter(
-    (m) => m.id !== 'listings' && m.id !== 'demands'
+    (m) => m.id !== 'marketplace' && m.id !== 'demands'
   );
 
   return (
